@@ -1,0 +1,225 @@
+========================================================
+  WIBBELT ROUTING – Kurzanleitung / Installation
+========================================================
+
+WAS IST DAS?
+  Ein Werkzeug, das die Route vom Firmenstandort zu einer Zieladresse
+  anzeigt und dazu für ausgewählte Mitarbeiter die Entfernung zu Start
+  und Ziel sowie die Fahrzeit zum Ziel berechnet.
+
+
+-------------------------------------------------------
+1) EINMALIG: Geoapify-Schlüssel erstellen und eintragen
+-------------------------------------------------------
+  a) Key erstellen (kostenlos, 3.000 Anfragen/Tag, kommerziell erlaubt):
+     - https://www.geoapify.com/ öffnen -> "Get Started for Free"
+       bzw. "Sign Up". Registrieren (E-Mail oder Google/GitHub-Login).
+     - Nach dem Login im Bereich "Projects" ein Projekt anlegen
+       (z. B. "Wibbelt Routing"). Dafür wird automatisch ein API-Key
+       erzeugt. Diesen API-Key kopieren.
+
+  b) Key eintragen:
+     - "Wibbelt Routing.html" mit dem Editor öffnen (Rechtsklick ->
+       Öffnen mit -> Editor).
+     - Ganz oben die Zeile suchen:
+           const GEOAPIFY_KEY = "HIER_MEIN_KEY";
+       und HIER_MEIN_KEY durch den Key ersetzen, z. B.:
+           const GEOAPIFY_KEY = "a1b2c3...ihr-key...";
+     - Speichern. (Danach gilt der Key für alle, die die Datei öffnen.)
+
+
+-------------------------------------------------------
+2) AUF DEM NETZWERK-ORDNER BEREITSTELLEN
+-------------------------------------------------------
+  Legt diese beiden Dateien GEMEINSAM in EINEN Ordner der Freigabe:
+
+        Wibbelt Routing.html      (das Programm)
+        mitarbeiter.js            (die gemeinsame Mitarbeiter-Liste)
+
+  Optional zusätzlich: "kunden.js" (gemeinsame Kundenliste) in denselben
+  Ordner legen -> dann sehen alle Kollegen dieselben Kunden (siehe Abschnitt
+  "KUNDEN AM WEG"). Fehlt die Datei, startet jeder mit einer leeren Kundenliste
+  und pflegt sie lokal im Browser.
+
+  Optional: eine Bilddatei "logo.png" in denselben Ordner legen -> sie
+  erscheint automatisch oben im Kopf und im PDF-Ausdruck. Fehlt sie, bleibt
+  der Kopf ohne Logo.
+
+  Jeder Kollege öffnet einfach die "Wibbelt Routing.html" per Doppelklick
+  (öffnet im Standard-Browser). Es ist KEIN Server und KEINE Installation
+  nötig – nur eine bestehende Internet-Verbindung (für Karte und Routing).
+
+  Gleichzeitiges Öffnen durch mehrere Kollegen ist problemlos.
+
+
+-------------------------------------------------------
+3) MITARBEITER PFLEGEN (gemeinsam)
+-------------------------------------------------------
+  - In der App unter "Mitarbeiter" können Einträge hinzugefügt, bearbeitet,
+    aus-/eingeblendet (Auge-Symbol) und gelöscht werden. Die Adresse wird
+    automatisch in Koordinaten umgewandelt.
+  - STAMMDATEN VERWALTEN: Knopf "🗂 Stammdaten verwalten" öffnet eine große
+    Tabelle mit allen Mitarbeitern. Dort Rolle und Merkmale (Solvay,
+    Wiederholt, Werkstatt) direkt per Klick/Häkchen pflegen (wird sofort
+    gespeichert); Name/Adresse über das Stift-Symbol. Mit Suche und
+    Aktiv-Schalter. Praktisch bei vielen Mitarbeitern.
+  - Jeder Mitarbeiter kann eine ROLLE haben (Projektleiter oder Monteur)
+    und beliebige MERKMALE (z. B. Solvay, Wiederholt, Werkstatt). Nach beidem lässt
+    sich oben filtern und sortieren (praktisch bei vielen Personen).
+    Zusätzlich gibt es Freitext-Suche und einen Umkreis-Filter.
+    Ausgeblendete Mitarbeiter sammeln sich im eingeklappten Bereich
+    "Ausgeblendet (N)" unten in der Liste und lassen sich dort wieder
+    einblenden.
+  - Weitere Merkmale kannst du im Quelltext oben bei
+    'const MERKMALE = [...]' ergänzen.
+  - AUS EXCEL IMPORTIEREN: Knopf "⭱ Aus Excel importieren". In Excel die
+    Spalten Nachname / Vorname / Anschrift markieren, kopieren (Strg+C) und
+    im Dialog einfügen (Strg+V) - auch CSV mit Semikolon geht. Dann
+    "Hinzufügen" oder "Ersetzen". Die Anschriften werden automatisch in
+    Koordinaten umgewandelt (Adressen ohne Treffer werden übersprungen).
+  - Solange Änderungen nur lokal sind, erscheint der Hinweis
+    "Lokale Änderungen".
+  - Damit ALLE Kollegen die Änderung sehen:
+        1. Knopf "Für Server speichern" klicken
+        2. Die heruntergeladene Datei "mitarbeiter.js"
+        3. im Netzwerk-Ordner die alte "mitarbeiter.js" damit ersetzen.
+    Danach sehen alle beim nächsten Öffnen den neuen Stand.
+
+  Hinweis: Ein automatisches, gleichzeitiges Speichern für alle ist auf
+  einer reinen Ordner-Freigabe technisch nicht möglich (dafür bräuchte es
+  einen laufenden Server). Der Weg oben ist der einfache Ersatz dafür.
+
+
+-------------------------------------------------------
+4) BEDIENUNG – KURZ
+-------------------------------------------------------
+  - Zieladresse eintippen (ab 3 Zeichen kommen Vorschläge) und auswählen.
+  - Startpunkt ist vorbelegt, kann aber überschrieben werden.
+  - Mitarbeiter ankreuzen (oder direkt auf der Karte anklicken).
+  - "Route berechnen".
+  - Kartenansicht wählbar:
+      * "Treffpunkt Rieckstraße": jeder Mitarbeiter mit Linie/Entfernung zur
+        Rieckstraße, von dort eine Strecke zum Ziel (Linien laufen zusammen).
+      * "Einsammeln": eine Route vom Start über alle gewählten Mitarbeiter zum
+        Ziel, Reihenfolge automatisch optimiert.
+      * "Einer zur Rieckstraße, Rest direkt": ein Mitarbeiter (der nächste zur
+        Rieckstraße) fährt zur Rieckstraße, alle weiteren direkt zur Baustelle.
+  - Ergebnis: Karte, Kopfzeile mit Gesamtstrecke/Fahrzeit, Tabelle.
+  - Export: "Als PDF drucken" oder "Tabelle als CSV" (für Excel).
+  - Ganz unten: "Zusammenfassung (kopierbar)" – der gesamte Vorschlag als
+    Klartext mit Knopf "Kopieren" (z. B. für E-Mail oder Nachricht).
+
+  Suche/Filter über der Liste: Textsuche, "nur aktive", Rolle sowie
+  "im Umkreis X km um Ziel".
+
+  MITFAHR-KOSTEN (Fahrgemeinschaft): In den Fahrt-Optionen aktivierbar
+  (mit Feld "Sitzplätze je Fahrzeug"). Zeigt einen Vorschlag mit zwei Fällen:
+   - Fall 1 (Empfehlung): Treffpunkt Rieckstraße. Alle fahren selbst hin
+     (0,30 €/km Anfahrt), dann gemeinsam zum Ziel. Anzahl Autos ergibt sich
+     aus den Sitzplätzen; Fahrt = Fahrer/Beifahrer-Stunden.
+   - Fall 2 (Alternative): einer sammelt ein und fährt die Route zum Ziel.
+  Darunter je Mitarbeiter die Stunden für "selbst direkt", "selbst über den
+  Startpunkt" und "mitfahren" (Fahrer = 1 Std./70 km, Beifahrer = 1 Std./100 km,
+  abgerechnet in 15-Minuten-Schritten / 0,25-Std.-Takt),
+  günstigste Variante markiert. Die Kosten-Ansicht startet eingeklappt.
+
+
+-------------------------------------------------------
+5) KUNDEN AM WEG (NEU)
+-------------------------------------------------------
+  Idee: Wenn du zu einer Baustelle/einem Kunden fährst, zeigt die App weitere
+  Kunden, die in der Nähe deiner berechneten Route liegen – damit sich Besuche
+  bündeln lassen. Einstellbar, ob es DEINE Kunden sind oder die eines Kollegen.
+
+  EINSCHALTEN (linke Spalte, Panel "🏢 Kunden am Weg"):
+   - Häkchen "Kunden am Weg anzeigen".
+   - "Kunden anzeigen von": Alle Inhaber / Nur meine / einzelner Kollege.
+   - "max. Abstand zur Route (km)": wie weit ein Kunde von der Route entfernt
+     sein darf, um zu erscheinen (Standard 5 km).
+   - "Ich bin": dein Name – legt fest, wer "meine Kunden" sind.
+
+  ERGEBNIS (nach "Route berechnen"):
+   - Passende Kunden erscheinen als Marker auf der Karte
+     (orange = meine Kunden, türkis = Kunde eines Kollegen)
+   - und als Liste "Kunden am Weg" mit Abstand zur Route und Telefon-Link.
+   - "📍 Karte" zeigt den Kunden auf der Karte, "➔ als Ziel" plant die Fahrt
+     direkt dorthin weiter (gut zum Verketten mehrerer Besuche).
+   - Schnellauswahl: unter der Zieladresse kann ein Kunde direkt als Ziel
+     gewählt werden ("🏢 … oder Kunde als Ziel wählen").
+
+  KUNDEN PFLEGEN:
+   - Menü ☰ -> "🏢 Kunden verwalten" (oder Knopf im Panel): anlegen, bearbeiten,
+     löschen, aktiv/inaktiv schalten. Je Kunde: Name, Inhaber (Projektleiter),
+     Telefon, Notiz, Adresse (wird automatisch in Koordinaten umgewandelt).
+   - AUS EXCEL: Spalten  Kunde · Inhaber · Straße · PLZ · Ort · Telefon
+     markieren, kopieren und im Dialog einfügen (Telefon optional).
+   - FÜR ALLE: Knopf "💾 Für Server speichern" erzeugt "kunden.js" – diese Datei
+     im Netzwerk-Ordner ablegen/ersetzen, dann sehen alle Kollegen dieselben
+     Kunden (gleiches Prinzip wie bei mitarbeiter.js).
+
+
+-------------------------------------------------------
+6) PROJEKTLEITER-MODUS (NEU)
+-------------------------------------------------------
+  Oben rechts der Knopf "👷 Projektleiter" schaltet einen geführten,
+  aufgeräumten Modus ein (der Zustand wird gemerkt). Er bündelt drei Helfer:
+
+  - GEFÜHRTER ABLAUF: Eine Schrittleiste (Ziel → Mitarbeiter → Ansicht →
+    Berechnen) zeigt, was als Nächstes zu tun ist; erledigte Schritte
+    bekommen ein Häkchen.
+
+  - FAHRGEMEINSCHAFTS-VORSCHLAG: Nach der Berechnung schlägt die App konkrete
+    Fahrzeuge vor – wer fährt und wer fährt mit (Fahrer = der/die am nächsten
+    zur Rieckstraße), inkl. bezahlter Stunden und ersparter Anfahrt. Mit
+    "📋 Kopieren" lässt sich der Vorschlag direkt per Mail/Nachricht
+    weitergeben. Die Zahl der Sitzplätze steuert die Fahrzeuganzahl
+    (Fahrt-Optionen → "Sitzplätze je Fahrzeug").
+
+  - KUNDEN AM WEG (dein eigener Hinweis): Liegen eigene Kunden (laut Feld
+    "Ich bin") in der Nähe der berechneten Route, meldet die App das oben und
+    bietet "als Zwischenstopp", "anrufen" oder "in der Liste zeigen" an.
+    Ein Zwischenstopp wird zwischen Start und Ziel eingefügt; die Strecke
+    wird neu berechnet und der Mehraufwand (+km / +Min.) angezeigt
+    ("entfernen" nimmt ihn wieder heraus).
+
+  Ist der Modus aus, bleiben alle Funktionen über die normalen Panels
+  erreichbar – die Ansicht ist dann wie gewohnt (gut für die Personalplanung).
+
+
+-------------------------------------------------------
+7) KM-ABRECHNUNG, PROJEKTNUMMER & CO2 (NEU)
+-------------------------------------------------------
+  PROJEKT-/AUFTRAGSNUMMER
+  - Optionales Feld unter der Zieladresse. Die Nummer erscheint in der
+    kopierbaren Zusammenfassung, im CSV-Export und beim Buchen einer Fahrt -
+    praktisch zum Zuordnen in der Buchhaltung.
+
+  FAHRT BUCHEN  (Button in der Zusammenfassung "Fahrt buchen")
+  - Nach dem Berechnen lassen sich die Fahrer einer Fahrt buchen: Datum,
+    Projektnummer und die km (Vorschlag = Strecke zur Baustelle) werden
+    uebernommen. Nur tatsaechliche Fahrer anhaken, km bei Bedarf anpassen,
+    dann "Buchen".
+
+  KM-ABRECHNUNG  (Menue "Km-Abrechnung")
+  - Monatsuebersicht je Fahrer: gefahrene km x Satz (Standard 0,20 EUR/km,
+    in den Einstellungen aenderbar). Oben den Monat waehlen.
+  - "CSV fuer die Buchhaltung" exportiert Fahrer-Summen und alle Einzelfahrten.
+  - Einzelne Fahrten koennen mit dem x geloescht werden.
+  - Hinweis: Die gebuchten Fahrten liegen lokal in diesem Browser/PC (wie die
+    uebrigen Einstellungen). Fuer die Sammelauswertung die CSV nutzen.
+
+  CO2-ANZEIGE (optional)
+  - In den Einstellungen aktivierbar (Grundeinstellung: AUS). Zeigt dann eine
+    Schaetzung (g/km x gefahrene km der gewaehlten Variante) in der
+    Zusammenfassung und im CSV. Faktoren fuer PKW und Transporter/LKW sind in
+    den Einstellungen anpassbar.
+
+
+-------------------------------------------------------
+FEHLERMELDUNGEN
+-------------------------------------------------------
+  "Geoapify-Key fehlt/ungültig" -> Schritt 1 prüfen.
+  "Adresse nicht gefunden"  -> Adresse genauer/anders schreiben.
+  "Quota erreicht"          -> Tageslimit des kostenlosen Kontos erreicht,
+                               am nächsten Tag wieder verfügbar.
+  "Keine Internetverbindung"-> Netzwerk/Internet prüfen.
