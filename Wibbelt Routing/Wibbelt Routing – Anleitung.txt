@@ -187,6 +187,35 @@ WAS IST DAS?
 
 
 -------------------------------------------------------
+7) KM-ABRECHNUNG, PROJEKTNUMMER & CO2 (NEU)
+-------------------------------------------------------
+  PROJEKT-/AUFTRAGSNUMMER
+  - Optionales Feld unter der Zieladresse. Die Nummer erscheint in der
+    kopierbaren Zusammenfassung, im CSV-Export und beim Buchen einer Fahrt -
+    praktisch zum Zuordnen in der Buchhaltung.
+
+  FAHRT BUCHEN  (Button in der Zusammenfassung "Fahrt buchen")
+  - Nach dem Berechnen lassen sich die Fahrer einer Fahrt buchen: Datum,
+    Projektnummer und die km (Vorschlag = Strecke zur Baustelle) werden
+    uebernommen. Nur tatsaechliche Fahrer anhaken, km bei Bedarf anpassen,
+    dann "Buchen".
+
+  KM-ABRECHNUNG  (Menue "Km-Abrechnung")
+  - Monatsuebersicht je Fahrer: gefahrene km x Satz (Standard 0,20 EUR/km,
+    in den Einstellungen aenderbar). Oben den Monat waehlen.
+  - "CSV fuer die Buchhaltung" exportiert Fahrer-Summen und alle Einzelfahrten.
+  - Einzelne Fahrten koennen mit dem x geloescht werden.
+  - Hinweis: Die gebuchten Fahrten liegen lokal in diesem Browser/PC (wie die
+    uebrigen Einstellungen). Fuer die Sammelauswertung die CSV nutzen.
+
+  CO2-ANZEIGE (optional)
+  - In den Einstellungen aktivierbar (Grundeinstellung: AUS). Zeigt dann eine
+    Schaetzung (g/km x gefahrene km der gewaehlten Variante) in der
+    Zusammenfassung und im CSV. Faktoren fuer PKW und Transporter/LKW sind in
+    den Einstellungen anpassbar.
+
+
+-------------------------------------------------------
 FEHLERMELDUNGEN
 -------------------------------------------------------
   "Geoapify-Key fehlt/ungültig" -> Schritt 1 prüfen.

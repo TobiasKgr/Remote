@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wibbelt Routing</title>
-<!-- App-Version: v67 (Geoapify) -->
+<!-- App-Version: v68 (Geoapify) -->
 
 
 <!-- Leaflet 1.9.4 fest eingebettet (kein CDN nötig) – CSS + JS direkt in dieser Datei -->
@@ -1312,6 +1312,7 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <button type="button" id="menuHelp">❓ Hilfe</button>
         <button type="button" id="menuSettings">⚙️ Einstellungen</button>
         <button type="button" id="menuKunden">🏢 Kunden verwalten</button>
+        <button type="button" id="menuAbrechnung">📒 Km-Abrechnung</button>
         <div class="menu-sep"></div>
         <button type="button" id="menuProjSave">💾 Projekt speichern</button>
         <button type="button" id="menuProjLoad">📂 Projekt laden</button>
@@ -1377,6 +1378,8 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <input type="text" id="kundeZielInput" autocomplete="off" placeholder="🏢 … oder Kunde als Ziel wählen" style="width:100%">
         <div class="suggest" id="kundeZielSuggest"></div>
       </div>
+      <label class="fld" for="projektInput" style="margin-top:8px">Projekt-/Auftragsnr. <span style="font-weight:400; color:var(--muted)">(optional)</span></label>
+      <input type="text" id="projektInput" autocomplete="off" placeholder="z. B. 2024-118 Oelde" style="width:100%">
       <button class="primary" id="calcBtn" style="margin-top:10px">Route berechnen</button>
       <!-- Fahrt-Optionen (auf-/zuklappbar) -->
       <div class="panel" id="panel-fahrt">
@@ -1603,7 +1606,9 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
   </div>
 
   <div class="card" id="summaryCard" style="display:none; margin-top:20px">
-    <h2>Zusammenfassung (kopierbar) <button id="copyBtn" class="copybtn no-print">📋 Kopieren</button></h2>
+    <h2>Zusammenfassung (kopierbar)
+      <button id="buchenBtn" class="copybtn no-print" title="Diese Fahrt für die Km-Abrechnung buchen">📒 Fahrt buchen</button>
+      <button id="copyBtn" class="copybtn no-print">📋 Kopieren</button></h2>
     <textarea id="summaryText" rows="10" readonly></textarea>
   </div>
 </div>
@@ -1760,6 +1765,14 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <li><b>Einer zur Rieckstraße, Rest direkt</b> – der Nächstgelegene fährt zur Rieckstraße, die anderen direkt zur Baustelle.</li>
       </ul>
 
+      <h4>📒 Km-Abrechnung, Projektnummer &amp; CO₂</h4>
+      <ul class="help-ul">
+        <li><b>Projekt-/Auftragsnr.</b> – optionales Feld unter dem Ziel. Die Nummer erscheint in der Zusammenfassung, im CSV-Export und beim Buchen einer Fahrt – praktisch fürs Zuordnen in der Buchhaltung.</li>
+        <li><b>Fahrt buchen</b> – in der Zusammenfassung „📒 Fahrt buchen": Datum, Projektnr. und die Fahrer (mit km-Vorschlag) werden übernommen. Nur tatsächliche Fahrer anhaken, km bei Bedarf anpassen, „Buchen".</li>
+        <li><b>Km-Abrechnung (Menü)</b> – Monatsübersicht je Fahrer: gefahrene km × Satz (Standard 0,20 €/km, in den Einstellungen änderbar). Als <b>CSV für die Buchhaltung</b> exportierbar; einzelne Fahrten lassen sich löschen. Die Daten liegen lokal in diesem Browser.</li>
+        <li><b>CO₂ (optional)</b> – in den Einstellungen aktivierbar (standardmäßig aus). Zeigt eine Schätzung (g/km × gefahrene km) in Zusammenfassung und CSV.</li>
+      </ul>
+
       <h4>👷 Projektleiter-Modus</h4>
       <ul class="help-ul">
         <li>Oben rechts der Knopf <b>👷 Projektleiter</b> schaltet einen geführten, aufgeräumten Modus ein (Zustand wird gemerkt).</li>
@@ -1838,6 +1851,16 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <label>Standard Sitzplätze je Fahrzeug<input type="number" id="setSeats" min="1" max="9" step="1"></label>
       </div>
 
+      <h4 class="set-h">Km-Abrechnung &amp; CO₂</h4>
+      <div class="set-grid">
+        <label>Km-Abrechnung € / km (je Fahrer)<input type="number" id="setKmSatz" min="0" step="0.01"></label>
+        <label>CO₂ PKW (g / km)<input type="number" id="setCo2Pkw" min="0" step="10"></label>
+        <label>CO₂ Transporter/LKW (g / km)<input type="number" id="setCo2Truck" min="0" step="10"></label>
+      </div>
+      <div class="set-row" style="margin-top:8px">
+        <label class="chk"><input type="checkbox" id="setCo2On"> CO₂-Schätzung in den Ergebnissen anzeigen</label>
+      </div>
+
       <h4 class="set-h">Filter beim Start</h4>
       <div class="set-grid" id="setFilterGrid"></div>
       <div class="set-row" style="margin-top:8px">
@@ -1883,6 +1906,46 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
       </div>
     </div>
     <div class="set-ver">Wibbelt&nbsp;Routing · Version <span id="setVer"></span></div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Fahrt buchen (Km-Abrechnung) ===================== -->
+<div class="modal-bg" id="buchenBg">
+  <div class="modal">
+    <h3>📒 Fahrt buchen</h3>
+    <div class="hint" style="margin-bottom:10px">Nur tatsächliche <b>Fahrer</b> anhaken (Mitfahrer abwählen). Vorschlag für km: Strecke zur Baustelle – bei Bedarf anpassen.</div>
+    <div class="set-grid">
+      <label>Datum<input type="date" id="buchenDatum"></label>
+      <label>Projekt-/Auftragsnr.<input type="text" id="buchenProjekt" placeholder="optional"></label>
+      <label>€ / km<input type="number" id="buchenSatz" min="0" step="0.01"></label>
+    </div>
+    <div class="hint" id="buchenZielInfo" style="margin:8px 0 4px"></div>
+    <div id="buchenWrap" style="max-height:40vh; overflow:auto"></div>
+    <div class="hint" id="buchenSumInfo" style="margin-top:8px"></div>
+    <div class="actions">
+      <button class="cancel" id="buchenCancel">Abbrechen</button>
+      <button class="save" id="buchenSave">Buchen</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Km-Abrechnung (Monatsübersicht) ===================== -->
+<div class="modal-bg" id="abrechnungBg">
+  <div class="modal wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+      <h3 style="margin:0">📒 Km-Abrechnung</h3>
+      <button class="cancel" id="abrClose" style="padding:6px 14px">Schließen</button>
+    </div>
+    <div class="set-row" style="margin-top:10px; align-items:center">
+      <label class="chk">Monat <input type="month" id="abrMonth" style="width:auto"></label>
+      <button type="button" class="cancel" id="abrCsv">💾 CSV für die Buchhaltung</button>
+      <span class="hint" id="abrSatzInfo" style="margin:0"></span>
+    </div>
+    <div style="overflow:auto; max-height:64vh; margin-top:10px">
+      <div id="abrSummaryWrap"></div>
+      <h4 class="set-h">Einzelne Fahrten</h4>
+      <div id="abrDetailWrap"></div>
+    </div>
   </div>
 </div>
 
@@ -1987,7 +2050,7 @@ function renderHistory(){
 const SETTINGS_KEY="wibbelt.einstellungen.v1";
 const SETTING_IDS=["profile","departTime","timeMode"];   // costKm/costH/seats kommen aus den Voreinstellungen (⚙️)
 /* Version / Hilfe / Start-Erklärung */
-const APP_VERSION="v67";
+const APP_VERSION="v68";
 const INTRO_KEY="wibbelt.intro.v1";
 function openHelp(){ document.getElementById("helpBg").classList.add("open"); }
 function closeHelp(){ document.getElementById("helpBg").classList.remove("open"); }
@@ -2009,7 +2072,9 @@ function defaultConfig(){ return {
   onlyActive:true, radiusOn:false, radiusKm:70, radiusRef:"ziel",
   panelFahrt:true, panelFilter:true,   // true = beim Start geöffnet
   kundenOn:false, kundenKorridor:5, kundenInhaber:"alle", panelKunden:false, ich:"",
-  plModus:false
+  plModus:false,
+  kmSatzAbrechnung:0.20,                 // €/km für die Km-Abrechnung je Fahrer
+  co2On:false, co2Pkw:150, co2Truck:250  // CO₂ g/km (PKW / Transporter·LKW); Anzeige standardmäßig aus
 }; }
 let CONFIG = defaultConfig();
 function loadConfig(){
@@ -2064,6 +2129,8 @@ function fillSettingsForm(cfg){
   v("setKmFahrer",cfg.kmFahrer); v("setKmBeifahrer",cfg.kmBeifahrer); v("setAnfahrt",cfg.anfahrtEurKm);
   v("setTakt",String(cfg.takt)); v("setCostKm",cfg.costKm); v("setCostH",(parseFloat(cfg.costH)>0?cfg.costH:""));
   v("setSeats",cfg.seats); v("setRadiusKm",cfg.radiusKm); v("setRadiusRef",cfg.radiusRef);
+  v("setKmSatz",cfg.kmSatzAbrechnung); v("setCo2Pkw",cfg.co2Pkw); v("setCo2Truck",cfg.co2Truck);
+  document.getElementById("setCo2On").checked=!!cfg.co2On;
   document.getElementById("setOnlyActive").checked=!!cfg.onlyActive;
   document.getElementById("setRadiusOn").checked=!!cfg.radiusOn;
   document.getElementById("setPanelFahrt").checked=!!cfg.panelFahrt;
@@ -2080,6 +2147,9 @@ function readSettingsForm(){
   cfg.costKm=Math.max(0,num("setCostKm",0)); cfg.costH=Math.max(0,num("setCostH",0));
   cfg.seats=Math.max(1,Math.round(num("setSeats",2)));
   cfg.radiusKm=Math.max(1,num("setRadiusKm",70)); cfg.radiusRef=document.getElementById("setRadiusRef").value;
+  cfg.kmSatzAbrechnung=Math.max(0,num("setKmSatz",0.20));
+  cfg.co2Pkw=Math.max(0,num("setCo2Pkw",150)); cfg.co2Truck=Math.max(0,num("setCo2Truck",250));
+  cfg.co2On=document.getElementById("setCo2On").checked;
   cfg.onlyActive=document.getElementById("setOnlyActive").checked;
   cfg.radiusOn=document.getElementById("setRadiusOn").checked;
   cfg.panelFahrt=document.getElementById("setPanelFahrt").checked;
@@ -2117,8 +2187,8 @@ function importConfig(file){
 }
 
 /* ---- Projekt sichern/laden (Route, Auswahl, Optionen beider Reisen) ---- */
-function tripToJSON(s){ return { ziel:s.ziel, zielText:s.zielText, start:s.start, startText:s.startText, checkedIds:s.checkedIds, mode:s.mode }; }
-function jsonToTrip(t){ t=t||{}; return { ziel:t.ziel||null, zielText:t.zielText||"", start:t.start||null, startText:t.startText||"", checkedIds:t.checkedIds||[], mode:t.mode||"treff", cache:null }; }
+function tripToJSON(s){ return { ziel:s.ziel, zielText:s.zielText, projekt:s.projekt||"", start:s.start, startText:s.startText, checkedIds:s.checkedIds, mode:s.mode }; }
+function jsonToTrip(t){ t=t||{}; return { ziel:t.ziel||null, zielText:t.zielText||"", projekt:t.projekt||"", start:t.start||null, startText:t.startText||"", checkedIds:t.checkedIds||[], mode:t.mode||"treff", cache:null }; }
 function exportProject(){
   captureActiveTrip();
   const ov=id=>{ const el=document.getElementById(id); return el?el.value:""; };
@@ -2228,6 +2298,7 @@ let startZielDist = null;          // Distanz Startpunkt (Rieckstraße) -> Ziel,
 let carpoolData = null;            // {emps, order, dist} für Einsammel-Vergleich (Fall 2)
 let lastRoute = null;              // {distance,duration} der aktuellen Route
 let lastRouteMeta = null;          // {label,eta} für die Zusammenfassung
+let currentVariantKm = null;       // gefahrene km der aktuellen Variante (für CO₂-Schätzung)
 let lastCarpoolText = "";          // Klartext-Vorschlag für die Zusammenfassung
 let hiddenGroupOpen = false;       // Bereich "Ausgeblendet" auf-/zugeklappt
 let orderMap = null;               // Einsammel-Reihenfolge: {employeeId: Positionsnummer}
@@ -3411,7 +3482,7 @@ function clearStatus(){ document.getElementById("status").className="status"; }
    und eigenes (zwischengespeichertes) Ergebnis.
    ================================================================ */
 let activeTrip="hin";
-function emptyTrip(){ return { ziel:null, zielText:"", checkedIds:[], mode:"treff", cache:null }; }
+function emptyTrip(){ return { ziel:null, zielText:"", projekt:"", checkedIds:[], mode:"treff", cache:null }; }
 const tripSlots={ hin:emptyTrip(), rueck:emptyTrip() };
 function currentMode(){ return (document.querySelector('input[name="routeMode"]:checked')||{}).value||"treff"; }
 function captureActiveTrip(){
@@ -3419,6 +3490,7 @@ function captureActiveTrip(){
   const s=tripSlots[activeTrip];
   s.start=start; s.startText=document.getElementById("startInput").value;
   s.ziel=ziel; s.zielText=document.getElementById("zielInput").value;
+  s.projekt=(document.getElementById("projektInput")||{}).value||"";
   s.checkedIds=mitarbeiter.filter(m=>m._checked).map(m=>m.id);
   s.mode=currentMode();
 }
@@ -3427,6 +3499,7 @@ function restoreActiveTrip(){
   const s=tripSlots[activeTrip];
   if(s.start){ start=s.start; document.getElementById("startInput").value=s.startText||s.start.label||""; }
   ziel=s.ziel; document.getElementById("zielInput").value=s.zielText||"";
+  const pj=document.getElementById("projektInput"); if(pj) pj.value=s.projekt||"";
   const set=new Set(s.checkedIds); mitarbeiter.forEach(m=>m._checked=set.has(m.id));
   const r=document.querySelector('input[name="routeMode"][value="'+(s.mode||"treff")+'"]'); if(r) r.checked=true;
   renderEmployees();
@@ -3487,7 +3560,7 @@ function clearResults(){
   const ph=document.getElementById("plKundenHint"); if(ph) ph.classList.remove("on");
   const cpc=document.getElementById("cpPlanCard"); if(cpc) cpc.style.display="none";
   updateSteps();
-  lastRows=[]; lastRoute=null; lastRouteMeta=null; orderMap=null; carpoolData=null; startZielDist=null; lastRouteCoords=null;
+  lastRows=[]; lastRoute=null; lastRouteMeta=null; orderMap=null; carpoolData=null; startZielDist=null; lastRouteCoords=null; currentVariantKm=null;
   document.getElementById("csvBtn").disabled=true;
   if(empLayer) renderMapEmployees();
 }
@@ -3826,7 +3899,7 @@ function renderCarpool(){
 function renderVariants(emps, mode){
   const card=document.getElementById("variantsCard"), wrap=document.getElementById("variantsWrap");
   const best=document.getElementById("variantsBest");
-  if(!lastRows.length || startZielDist==null){ card.style.display="none"; return; }
+  if(!lastRows.length || startZielDist==null){ card.style.display="none"; currentVariantKm=null; return; }
   const N=lastRows.length, seats=seatsPerCar(), dRZ=startZielDist;
   const {hub,dest}=tripPlaces();
   const kmSum=arr=>arr.reduce((s,x)=>s+(x||0),0)/1000;
@@ -3873,6 +3946,7 @@ function renderVariants(emps, mode){
   const rank=(a,b)=> hasH ? (a.total-b.total) : (a.std-b.std)||(a.anf-b.anf);
   const min=[...V].sort(rank)[0];
   const cur={treff:"treff",collect:"collect",direct:"direct"}[mode];   // aktuelle Ansicht markieren
+  currentVariantKm = cur ? ((V.find(v=>v.key===cur)||{}).km ?? null) : null;   // km der aktuellen Variante (CO₂)
 
   let h='<div style="overflow-x:auto"><table><thead><tr>'+
     '<th>Variante</th><th>Fahrstrecke</th><th>Bezahlte Stunden</th><th class="cst">Anfahrt</th>'+
@@ -3939,8 +4013,23 @@ function buildSummaryText(){
   }
   const strecke = lastRouteMeta ? "\n"+lastRouteMeta.label+": "+nfKm(lastRoute.distance)+", Fahrzeit "+fmtDauer(lastRoute.duration)+(lastRouteMeta.ti?", "+lastRouteMeta.ti.k+" "+lastRouteMeta.ti.v:"") : "";
   const kopf = (activeTrip==="rueck" ? "RÜCKFAHRT" : "HINFAHRT")+"\n";
-  ta.value = kopf+"Ziel: "+ziel.label+"\n"+t+strecke;
+  const pj=(document.getElementById("projektInput")||{}).value||"";
+  const projZeile = pj.trim() ? "Projekt: "+pj.trim()+"\n" : "";
+  const co2 = co2Line();
+  ta.value = kopf+projZeile+"Ziel: "+ziel.label+"\n"+t+strecke+(co2?"\n"+co2:"");
   card.style.display="block";
+}
+/* CO₂-Schätzung (nur wenn in den Einstellungen aktiviert) */
+function co2Factor(){ return (profile()==="truck" ? (parseFloat(CONFIG.co2Truck)||250) : (parseFloat(CONFIG.co2Pkw)||150)); }
+function co2Kg(){
+  if(!CONFIG.co2On) return null;
+  const km = (currentVariantKm!=null) ? currentVariantKm : (lastRoute ? lastRoute.distance/1000 : null);
+  if(km==null) return null;
+  return km * co2Factor() / 1000;   // g/km × km → g → kg
+}
+function co2Line(){
+  const kg=co2Kg(); if(kg==null) return "";
+  return "CO₂ (geschätzt): "+nf1(kg)+" kg  ("+co2Factor()+" g/km · "+(profile()==="truck"?"Transporter/LKW":"PKW")+")";
 }
 
 /* ================================================================
@@ -3960,12 +4049,145 @@ function exportCSV(){
     lines.push(cells.join(sep));
   });
   lines.push("");
+  const pj=(document.getElementById("projektInput")||{}).value||"";
+  if(pj.trim()) lines.push('"Projekt"'+sep+'"'+pj.trim().replace(/"/g,"'")+'"');
   lines.push('"Start"'+sep+'"'+start.label+'"');
   lines.push('"Ziel"'+sep+'"'+(ziel?ziel.label:'')+'"');
   lines.push('"Fahrzeug"'+sep+'"'+(profile()==="truck"?"Transporter/LKW":"PKW")+'"');
+  { const kg=co2Kg(); if(kg!=null) lines.push('"CO₂ (geschätzt)"'+sep+'"'+nf1(kg)+' kg"'); }
   if(showCost){ const r=costRates(); lines.push('"Kostensatz"'+sep+'"'+euroPlain(r.km)+" €/km"+(r.h>0?", "+euroPlain(r.h)+" €/Std.":"")+'"'); }
   downloadBlob("﻿"+lines.join("\r\n"),"text/csv;charset=utf-8;","Wibbelt_Routing_"+new Date().toISOString().slice(0,10)+".csv");
 }
+
+/* ================================================================
+   Fahrtenbuch / Km-Abrechnung je Fahrer
+   ================================================================ */
+const FAHRTEN_KEY="wibbelt.fahrten.v1";
+let fahrten=[];
+function normalizeFahrten(arr){
+  if(!Array.isArray(arr)) return [];
+  return arr.filter(f=>f&&typeof f==="object").map(f=>({
+    id: f.id || (Date.now()+"-"+Math.random().toString(36).slice(2,8)),
+    datum: String(f.datum||"").slice(0,10),
+    projekt: String(f.projekt||""),
+    ziel: String(f.ziel||""),
+    trip: f.trip==="rueck"?"rueck":"hin",
+    satz: isNaN(parseFloat(f.satz))?0.20:parseFloat(f.satz),
+    eintraege: Array.isArray(f.eintraege)? f.eintraege.filter(e=>e&&e.name).map(e=>({name:String(e.name), km:Math.max(0,parseFloat(e.km)||0)})) : []
+  })).filter(f=>f.datum && f.eintraege.length);
+}
+function loadFahrten(){ try{ fahrten=normalizeFahrten(JSON.parse(localStorage.getItem(FAHRTEN_KEY)||"[]")); }catch(e){ fahrten=[]; } }
+function saveFahrten(){ try{ localStorage.setItem(FAHRTEN_KEY, JSON.stringify(fahrten)); }catch(e){} }
+function todayISO(){ const d=new Date(), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function fmtDatum(iso){ const p=(iso||"").split("-"); return p.length===3? p[2]+"."+p[1]+"."+p[0] : (iso||""); }
+function kmNum(km){ return (km||0).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1}); }
+
+/* ---- Dialog: aktuelle Fahrt buchen ---- */
+function openBuchen(){
+  if(!lastRows.length){ setStatus("Erst eine Route berechnen, dann buchen.","err"); return; }
+  document.getElementById("buchenDatum").value=todayISO();
+  document.getElementById("buchenProjekt").value=(document.getElementById("projektInput")||{}).value||"";
+  document.getElementById("buchenSatz").value=CONFIG.kmSatzAbrechnung;
+  document.getElementById("buchenZielInfo").innerHTML="Ziel: <b>"+escapeHtml(ziel?ziel.label:"")+"</b> · "+(activeTrip==="rueck"?"Rückfahrt":"Hinfahrt");
+  let h='<table><thead><tr><th style="width:60px">Fahrer</th><th>Mitarbeiter</th><th style="width:130px">km</th></tr></thead><tbody>';
+  sortedRows().forEach(r=>{
+    const km = r.distZiel!=null ? (r.distZiel/1000) : 0;
+    h+='<tr data-name="'+escapeHtml(formatName(r.name))+'">'+
+       '<td style="text-align:center"><input type="checkbox" class="bk-chk" checked></td>'+
+       '<td>'+escapeHtml(formatName(r.name))+'</td>'+
+       '<td style="white-space:nowrap"><input type="number" class="bk-km" min="0" step="0.1" value="'+km.toFixed(1)+'" style="width:84px"> km</td></tr>';
+  });
+  h+='</tbody></table>';
+  document.getElementById("buchenWrap").innerHTML=h;
+  updateBuchenSum();
+  document.getElementById("buchenBg").classList.add("open");
+}
+function closeBuchen(){ document.getElementById("buchenBg").classList.remove("open"); }
+function updateBuchenSum(){
+  const satz=parseFloat(document.getElementById("buchenSatz").value)||0;
+  let km=0,n=0;
+  document.querySelectorAll("#buchenWrap tbody tr").forEach(tr=>{
+    const chk=tr.querySelector(".bk-chk"); if(!chk||!chk.checked) return;
+    km+=parseFloat(tr.querySelector(".bk-km").value)||0; n++;
+  });
+  document.getElementById("buchenSumInfo").innerHTML = n+" Fahrer · "+kmNum(km)+" km × "+fmtEuro(satz)+"/km = <b>"+fmtEuro(km*satz)+"</b>";
+}
+function saveBuchen(){
+  const datum=(document.getElementById("buchenDatum").value||todayISO()).slice(0,10);
+  const satz=Math.max(0,parseFloat(document.getElementById("buchenSatz").value)||0);
+  const eintraege=[];
+  document.querySelectorAll("#buchenWrap tbody tr").forEach(tr=>{
+    const chk=tr.querySelector(".bk-chk"); if(!chk||!chk.checked) return;
+    const km=Math.max(0,parseFloat(tr.querySelector(".bk-km").value)||0);
+    if(km<=0) return;
+    eintraege.push({name:tr.dataset.name, km:km});
+  });
+  if(!eintraege.length){ setStatus("Kein Fahrer mit km ausgewählt.","err"); return; }
+  fahrten.push({ id:Date.now()+"-"+Math.random().toString(36).slice(2,8), datum:datum,
+    projekt:(document.getElementById("buchenProjekt").value||"").trim(), ziel:ziel?ziel.label:"",
+    trip:activeTrip, satz:satz, eintraege:eintraege });
+  saveFahrten(); closeBuchen();
+  setStatus(eintraege.length+" Fahrer gebucht ("+kmNum(eintraege.reduce((s,e)=>s+e.km,0))+" km). Übersicht im Menü unter Km-Abrechnung.","ok");
+}
+
+/* ---- Monatsübersicht fürs Büro ---- */
+function monthFahrten(monthKey){ return fahrten.filter(f=>f.datum.slice(0,7)===monthKey).sort((a,b)=>a.datum.localeCompare(b.datum)); }
+function aggByFahrer(list){
+  const agg={};
+  list.forEach(f=> f.eintraege.forEach(e=>{ if(!agg[e.name]) agg[e.name]={km:0,betrag:0,n:0}; agg[e.name].km+=e.km; agg[e.name].betrag+=e.km*f.satz; agg[e.name].n++; }));
+  return agg;
+}
+function openAbrechnung(){
+  const el=document.getElementById("abrMonth"); if(!el.value) el.value=todayISO().slice(0,7);
+  renderAbrechnung();
+  document.getElementById("abrechnungBg").classList.add("open");
+}
+function closeAbrechnung(){ document.getElementById("abrechnungBg").classList.remove("open"); }
+function renderAbrechnung(){
+  const monthKey=document.getElementById("abrMonth").value||todayISO().slice(0,7);
+  document.getElementById("abrSatzInfo").textContent="Beträge = gefahrene km × €/km (Satz je Fahrt wie beim Buchen).";
+  const list=monthFahrten(monthKey);
+  const agg=aggByFahrer(list);
+  const names=Object.keys(agg).sort((a,b)=>a.localeCompare(b,"de"));
+  const sw=document.getElementById("abrSummaryWrap"), dw=document.getElementById("abrDetailWrap");
+  if(!names.length){ sw.innerHTML='<div class="result-empty">Für diesen Monat sind keine Fahrten gebucht.</div>'; dw.innerHTML=""; return; }
+  let tkm=0,tb=0;
+  let h='<div style="overflow-x:auto"><table><thead><tr><th>Fahrer</th><th>Fahrten</th><th>km gesamt</th><th>Betrag</th></tr></thead><tbody>';
+  names.forEach(n=>{ const a=agg[n]; tkm+=a.km; tb+=a.betrag;
+    h+='<tr><td>'+escapeHtml(n)+'</td><td class="num">'+a.n+'</td><td class="num">'+kmNum(a.km)+' km</td><td class="num">'+fmtEuro(a.betrag)+'</td></tr>'; });
+  h+='</tbody><tfoot><tr style="font-weight:800"><td>Gesamt</td><td class="num">'+list.length+'</td><td class="num">'+kmNum(tkm)+' km</td><td class="num">'+fmtEuro(tb)+'</td></tr></tfoot></table></div>';
+  sw.innerHTML=h;
+  let d='<div style="overflow-x:auto"><table><thead><tr><th>Datum</th><th>Projekt</th><th>Ziel</th><th>Fahrer (km)</th><th>Betrag</th><th></th></tr></thead><tbody>';
+  list.forEach(f=>{
+    const betrag=f.eintraege.reduce((s,e)=>s+e.km*f.satz,0);
+    const fahrer=f.eintraege.map(e=>escapeHtml(e.name)+" ("+kmNum(e.km)+")").join(", ");
+    d+='<tr><td>'+fmtDatum(f.datum)+'</td><td>'+escapeHtml(f.projekt||"–")+'</td><td>'+escapeHtml(f.ziel||"–")+'</td><td>'+fahrer+'</td><td class="num">'+fmtEuro(betrag)+'</td>'+
+       '<td style="text-align:center"><button class="copybtn no-print abr-del" data-id="'+escapeHtml(f.id)+'" title="Diese Fahrt löschen">✕</button></td></tr>';
+  });
+  d+='</tbody></table></div>';
+  dw.innerHTML=d;
+}
+function deleteFahrt(id){ fahrten=fahrten.filter(f=>f.id!==id); saveFahrten(); renderAbrechnung(); }
+function exportAbrechnungCSV(){
+  const monthKey=document.getElementById("abrMonth").value||todayISO().slice(0,7);
+  const list=monthFahrten(monthKey);
+  if(!list.length){ setStatus("Keine Fahrten in diesem Monat.","err"); return; }
+  const sep=";", agg=aggByFahrer(list);
+  const names=Object.keys(agg).sort((a,b)=>a.localeCompare(b,"de"));
+  const q=s=>'"'+String(s||"").replace(/"/g,"'")+'"';
+  const lines=[q("Km-Abrechnung Monat "+monthKey),""];
+  lines.push([q("Fahrer"),q("Fahrten"),q("km gesamt"),q("Betrag EUR")].join(sep));
+  let tkm=0,tb=0;
+  names.forEach(n=>{ const a=agg[n]; tkm+=a.km; tb+=a.betrag; lines.push([q(n),a.n,kmNum(a.km),euroPlain(a.betrag)].join(sep)); });
+  lines.push([q("Gesamt"),list.length,kmNum(tkm),euroPlain(tb)].join(sep));
+  lines.push(""); lines.push(q("Einzelne Fahrten"));
+  lines.push([q("Datum"),q("Projekt"),q("Ziel"),q("Fahrer"),q("km"),q("Satz EUR/km"),q("Betrag EUR")].join(sep));
+  list.forEach(f=> f.eintraege.forEach(e=>{
+    lines.push([q(fmtDatum(f.datum)),q(f.projekt),q(f.ziel),q(e.name),kmNum(e.km),euroPlain(f.satz),euroPlain(e.km*f.satz)].join(sep));
+  }));
+  downloadBlob("﻿"+lines.join("\r\n"),"text/csv;charset=utf-8;","Wibbelt_Km-Abrechnung_"+monthKey+".csv");
+}
+
 let pendingChanges = false;        // lokale Änderungen noch nicht in die gemeinsame Datei geschrieben
 
 /* Erzeugt die gemeinsame Datei mitarbeiter.js zum Ablegen im Netzwerk-Ordner */
@@ -4195,6 +4417,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   checkKey();
   loadMitarbeiter();
   loadKunden();
+  loadFahrten();
   mitarbeiter.forEach(m=>m._checked = false);      // standardmäßig niemand vorausgewählt
   try{ initMap(); }catch(e){ console.error("Karte konnte nicht initialisiert werden:",e); }
   buildTagChecks();                                // Chips gemäß CONFIG.filter
@@ -4398,6 +4621,19 @@ window.addEventListener("DOMContentLoaded",()=>{
   if(ichI) ichI.addEventListener("input",()=>{ saveKundenPrefs(); refreshKundenInhaberSelect(); renderKundenEntlang(); });
   document.getElementById("kundenBtn").addEventListener("click",openKunden);
   const mk2=document.getElementById("menuKunden"); if(mk2) mk2.addEventListener("click",()=>{ openMenu(false); openKunden(); });
+  // Km-Abrechnung (Fahrtenbuch)
+  const mAbr=document.getElementById("menuAbrechnung"); if(mAbr) mAbr.addEventListener("click",()=>{ openMenu(false); openAbrechnung(); });
+  const bBtn=document.getElementById("buchenBtn"); if(bBtn) bBtn.addEventListener("click",openBuchen);
+  document.getElementById("buchenCancel").addEventListener("click",closeBuchen);
+  document.getElementById("buchenSave").addEventListener("click",saveBuchen);
+  document.getElementById("buchenBg").addEventListener("click",e=>{ if(e.target.id==="buchenBg") closeBuchen(); });
+  document.getElementById("buchenWrap").addEventListener("input",updateBuchenSum);
+  document.getElementById("buchenSatz").addEventListener("input",updateBuchenSum);
+  document.getElementById("abrClose").addEventListener("click",closeAbrechnung);
+  document.getElementById("abrechnungBg").addEventListener("click",e=>{ if(e.target.id==="abrechnungBg") closeAbrechnung(); });
+  document.getElementById("abrMonth").addEventListener("change",renderAbrechnung);
+  document.getElementById("abrCsv").addEventListener("click",exportAbrechnungCSV);
+  document.getElementById("abrDetailWrap").addEventListener("click",e=>{ const b=e.target.closest(".abr-del"); if(b) deleteFahrt(b.dataset.id); });
   // Kunden-Verwaltung (Modal)
   document.getElementById("kundenClose").addEventListener("click",closeKunden);
   document.getElementById("kundenBg").addEventListener("click",e=>{ if(e.target.id==="kundenBg") closeKunden(); });
