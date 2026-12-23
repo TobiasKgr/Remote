@@ -36,6 +36,11 @@ WAS IST DAS?
         Wibbelt Routing.html      (das Programm)
         mitarbeiter.js            (die gemeinsame Mitarbeiter-Liste)
 
+  Optional zusätzlich: "kunden.js" (gemeinsame Kundenliste) in denselben
+  Ordner legen -> dann sehen alle Kollegen dieselben Kunden (siehe Abschnitt
+  "KUNDEN AM WEG"). Fehlt die Datei, startet jeder mit einer leeren Kundenliste
+  und pflegt sie lokal im Browser.
+
   Optional: eine Bilddatei "logo.png" in denselben Ordner legen -> sie
   erscheint automatisch oben im Kopf und im PDF-Ausdruck. Fehlt sie, bleibt
   der Kopf ohne Logo.
@@ -117,6 +122,40 @@ WAS IST DAS?
   Startpunkt" und "mitfahren" (Fahrer = 1 Std./70 km, Beifahrer = 1 Std./100 km,
   abgerechnet in 15-Minuten-Schritten / 0,25-Std.-Takt),
   günstigste Variante markiert. Die Kosten-Ansicht startet eingeklappt.
+
+
+-------------------------------------------------------
+5) KUNDEN AM WEG (NEU)
+-------------------------------------------------------
+  Idee: Wenn du zu einer Baustelle/einem Kunden fährst, zeigt die App weitere
+  Kunden, die in der Nähe deiner berechneten Route liegen – damit sich Besuche
+  bündeln lassen. Einstellbar, ob es DEINE Kunden sind oder die eines Kollegen.
+
+  EINSCHALTEN (linke Spalte, Panel "🏢 Kunden am Weg"):
+   - Häkchen "Kunden am Weg anzeigen".
+   - "Kunden anzeigen von": Alle Inhaber / Nur meine / einzelner Kollege.
+   - "max. Abstand zur Route (km)": wie weit ein Kunde von der Route entfernt
+     sein darf, um zu erscheinen (Standard 5 km).
+   - "Ich bin": dein Name – legt fest, wer "meine Kunden" sind.
+
+  ERGEBNIS (nach "Route berechnen"):
+   - Passende Kunden erscheinen als Marker auf der Karte
+     (orange = meine Kunden, türkis = Kunde eines Kollegen)
+   - und als Liste "Kunden am Weg" mit Abstand zur Route und Telefon-Link.
+   - "📍 Karte" zeigt den Kunden auf der Karte, "➔ als Ziel" plant die Fahrt
+     direkt dorthin weiter (gut zum Verketten mehrerer Besuche).
+   - Schnellauswahl: unter der Zieladresse kann ein Kunde direkt als Ziel
+     gewählt werden ("🏢 … oder Kunde als Ziel wählen").
+
+  KUNDEN PFLEGEN:
+   - Menü ☰ -> "🏢 Kunden verwalten" (oder Knopf im Panel): anlegen, bearbeiten,
+     löschen, aktiv/inaktiv schalten. Je Kunde: Name, Inhaber (Projektleiter),
+     Telefon, Notiz, Adresse (wird automatisch in Koordinaten umgewandelt).
+   - AUS EXCEL: Spalten  Kunde · Inhaber · Straße · PLZ · Ort · Telefon
+     markieren, kopieren und im Dialog einfügen (Telefon optional).
+   - FÜR ALLE: Knopf "💾 Für Server speichern" erzeugt "kunden.js" – diese Datei
+     im Netzwerk-Ordner ablegen/ersetzen, dann sehen alle Kollegen dieselben
+     Kunden (gleiches Prinzip wie bei mitarbeiter.js).
 
 
 -------------------------------------------------------

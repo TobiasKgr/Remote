@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wibbelt Routing</title>
-<!-- App-Version: v65 (Geoapify) -->
+<!-- App-Version: v66 (Geoapify) -->
 
 
 <!-- Leaflet 1.9.4 fest eingebettet (kein CDN nötig) – CSS + JS direkt in dieser Datei -->
@@ -1003,6 +1003,23 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .mk.wp{background:var(--amber)}
   .mk.off{background:#94a3b8}
   .mk.off span{opacity:.9}
+  .mk.kunde{background:#f97316}          /* Kunde (Inhaber = ich) – orange */
+  .mk.kunde-fremd{background:#0891b2}    /* Kunde eines Kollegen – türkis */
+  .map-legend .mk.kunde,.map-legend .mk.kunde-fremd{transform:none}
+  /* Kunden-Liste in den Ergebnissen */
+  .kd-item{display:flex; align-items:flex-start; gap:10px; padding:9px 10px; border:1px solid var(--line);
+           border-radius:10px; margin-bottom:7px; background:var(--card)}
+  .kd-item .kd-dot{flex:none; width:12px; height:12px; border-radius:50%; margin-top:4px}
+  .kd-item .kd-main{flex:1; min-width:0}
+  .kd-item .kd-name{font-weight:700}
+  .kd-item .kd-sub{font-size:12.5px; color:#64748b; margin-top:1px}
+  .kd-item .kd-acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:5px}
+  .kd-item .kd-acts a,.kd-item .kd-acts button{font-size:12px; padding:3px 9px; border-radius:7px;
+           border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; text-decoration:none}
+  .kd-item .kd-acts button:hover,.kd-item .kd-acts a:hover{background:var(--line)}
+  .kd-badge{display:inline-block; font-size:11px; font-weight:700; padding:1px 7px; border-radius:999px;
+            background:#fff7ed; color:#9a3412; border:1px solid #fed7aa}
+  .kd-badge.fremd{background:#ecfeff; color:#155e75; border-color:#a5f3fc}
 
   /* Modal (Mitarbeiter hinzufügen/bearbeiten) */
   .modal-bg{position:fixed; inset:0; background:rgba(15,23,42,.55); display:none;
@@ -1218,6 +1235,7 @@ const MITARBEITER_SEED = [
   { name:"Johann Moor",   adresse:"Gelsenkirchener Str. 53, 45141 Essen",      lat:51.4798709, lon:7.0392152, gruppe:"" }
 ];
 const STORAGE_KEY = "wibbelt.mitarbeiter.v1";
+const KUNDEN_KEY  = "wibbelt.kunden.v1";
 
 /* Merkmale/Tags pro Mitarbeiter (Mehrfachauswahl, filterbar). Hier erweiterbar. */
 const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
@@ -1232,6 +1250,10 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
 <!-- Über den Knopf „Für Server speichern" wird sie erzeugt.        -->
 <!-- ============================================================= -->
 <script src="mitarbeiter.js" onerror="window.__maSharedMissing=true"></script>
+<!-- Gemeinsame Kundenliste (optional): kunden.js im selben Ordner.
+     Format:  window.WIBBELT_KUNDEN = [ {name, inhaber, adresse, lat, lon, telefon}, … ];
+     Wird über „Kunden → Für Server speichern" erzeugt. -->
+<script src="kunden.js" onerror="window.__kdSharedMissing=true"></script>
 
 <div id="zoomRoot">
 <header class="app">
@@ -1248,6 +1270,7 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
       <div class="menu-pop" id="mainMenu">
         <button type="button" id="menuHelp">❓ Hilfe</button>
         <button type="button" id="menuSettings">⚙️ Einstellungen</button>
+        <button type="button" id="menuKunden">🏢 Kunden verwalten</button>
         <div class="menu-sep"></div>
         <button type="button" id="menuProjSave">💾 Projekt speichern</button>
         <button type="button" id="menuProjLoad">📂 Projekt laden</button>
@@ -1303,6 +1326,10 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <div class="suggest" id="zielSuggest"></div>
       </div>
       <div class="chips" id="zielHistory"></div>
+      <div style="position:relative; margin-top:6px">
+        <input type="text" id="kundeZielInput" autocomplete="off" placeholder="🏢 … oder Kunde als Ziel wählen" style="width:100%">
+        <div class="suggest" id="kundeZielSuggest"></div>
+      </div>
       <button class="primary" id="calcBtn" style="margin-top:10px">Route berechnen</button>
       <!-- Fahrt-Optionen (auf-/zuklappbar) -->
       <div class="panel" id="panel-fahrt">
@@ -1397,6 +1424,35 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         </div>
       </div>
 
+      <!-- Kunden am Weg (auf-/zuklappbar) -->
+      <div class="panel" id="panel-kunden">
+        <button type="button" class="panel-head" data-toggle-panel="kunden">🏢 Kunden am Weg <span class="chev">▾</span></button>
+        <div class="panel-body">
+          <label class="opt-row" style="margin:0">
+            <input type="checkbox" id="kundenOn">
+            <span><b>Kunden am Weg anzeigen</b> – nach der Berechnung erscheinen Kunden, die in der Nähe deiner Route liegen, auf der Karte und als Liste.</span>
+          </label>
+          <div class="opt-grid" style="margin-top:8px">
+            <div>
+              <span class="mini">Kunden anzeigen von</span>
+              <select id="kundenInhaber"></select>
+            </div>
+            <div>
+              <span class="mini">max. Abstand zur Route (km)</span>
+              <input type="number" id="kundenKorridor" min="0.5" step="0.5" value="5">
+            </div>
+          </div>
+          <div class="row" style="margin-top:8px; gap:8px; align-items:center">
+            <span class="mini" style="flex:none">Ich bin (für „meine Kunden")</span>
+            <input type="text" id="ichInput" list="ichList" placeholder="dein Name" style="flex:1">
+            <datalist id="ichList"></datalist>
+          </div>
+          <div class="data-btns" style="margin-top:8px">
+            <button type="button" id="kundenBtn" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">🏢 Kunden verwalten</button>
+          </div>
+        </div>
+      </div>
+
       <div class="status no-print" id="status"></div>
     </div>
 
@@ -1482,6 +1538,11 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
           <div id="carpoolWrap"></div>
         </div>
       </div>
+    <div class="card" id="kundenCard" style="margin-top:20px; display:none">
+        <h2>🏢 Kunden am Weg <span class="count" id="kundenAlongCount"></span></h2>
+        <div class="hint" id="kundenAlongInfo" style="margin-bottom:10px"></div>
+        <div id="kundenAlongWrap"></div>
+      </div>
   </div>
 
   <div class="card" id="summaryCard" style="display:none; margin-top:20px">
@@ -1554,6 +1615,70 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
   </div>
 </div>
 
+<!-- ===================== MODAL: Kunden verwalten ===================== -->
+<div class="modal-bg" id="kundenBg">
+  <div class="modal wide">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap">
+      <h3 style="margin:0">🏢 Kunden verwalten <span id="kundenCount" style="font-size:13px;color:#64748b;font-weight:600"></span></h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap">
+        <button class="linkbtn add" id="kdAdd">＋ Kunde</button>
+        <button class="linkbtn" id="kdExcelBtn">⭱ Aus Excel</button>
+        <button class="linkbtn" id="kdSaveServer">💾 Für Server speichern</button>
+        <button class="linkbtn" id="kdImportJson">Datei laden</button>
+        <input type="file" id="kdImportFile" accept=".js,.json,application/json,text/javascript" style="display:none">
+        <button class="cancel" id="kundenClose" style="padding:6px 14px">Schließen</button>
+      </div>
+    </div>
+    <input type="text" id="kdSearch" placeholder="🔍 Suchen (Name, Inhaber, Adresse) …" style="margin:10px 0">
+    <div class="hint" id="kdDataHint" style="margin-bottom:6px">Inhaber = der Projektleiter, dem der Kunde „gehört". Nach Inhaber lässt sich „Kunden am Weg" filtern.</div>
+    <div id="kundenWrap" style="overflow:auto; max-height:58vh"></div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Kunde hinzufügen/bearbeiten ===================== -->
+<div class="modal-bg" id="kdFormBg">
+  <div class="modal">
+    <h3 id="kdFormTitle">Kunde hinzufügen</h3>
+    <label class="fld" for="kdName">Kunde / Firma</label>
+    <input type="text" id="kdName" placeholder="Name des Kunden">
+    <label class="fld" for="kdInhaber">Inhaber (Projektleiter)</label>
+    <input type="text" id="kdInhaber" list="kdInhaberList" placeholder="z. B. Projektleiter-Name">
+    <datalist id="kdInhaberList"></datalist>
+    <label class="fld" for="kdTelefon">Telefon (optional)</label>
+    <input type="text" id="kdTelefon" placeholder="z. B. 02521 …">
+    <label class="fld" for="kdNotiz">Notiz (optional)</label>
+    <input type="text" id="kdNotiz" placeholder="z. B. Ansprechpartner, Hinweis">
+    <label class="fld" for="kdAdresse">Adresse</label>
+    <div class="autoc">
+      <input type="text" id="kdAdresse" autocomplete="off" placeholder="Adresse (wird automatisch geokodiert) …">
+      <div class="suggest" id="kdSuggest"></div>
+    </div>
+    <div class="hint">Koordinaten werden beim Speichern automatisch aus der Adresse ermittelt.</div>
+    <div class="err" id="kdFormErr"></div>
+    <div class="actions">
+      <button class="cancel" id="kdFormCancel">Abbrechen</button>
+      <button class="save" id="kdFormSave">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: Kunden-Excel-Import ===================== -->
+<div class="modal-bg" id="kdImportBg">
+  <div class="modal" style="max-width:600px">
+    <h3>Kunden aus Excel importieren</h3>
+    <div class="hint">Spalten in dieser Reihenfolge, je eine Spalte: <b>Kunde · Inhaber · Straße · PLZ · Ort · Telefon</b> (Telefon optional).
+      In Excel markieren, kopieren (Strg+C) und hier einfügen (Strg+V). Kopfzeile wird erkannt.</div>
+    <textarea id="kdImportText" placeholder="Muster GmbH	Max Mustermann	Hauptstr. 1	59269	Beckum	02521 1234&#10;Beispiel AG	Erika Beispiel	Ringstr. 5	44135	Dortmund	0231 9876"></textarea>
+    <div class="err" id="kdImportErr"></div>
+    <div class="hint" id="kdImportProgress"></div>
+    <div class="actions">
+      <button class="cancel" id="kdImportCancel">Abbrechen</button>
+      <button class="save" id="kdImportAdd" style="background:var(--green)">Hinzufügen</button>
+      <button class="save" id="kdImportReplace">Ersetzen</button>
+    </div>
+  </div>
+</div>
+
 <!-- ===================== MODAL: Hilfe & Info ===================== -->
 <div class="modal-bg" id="helpBg">
   <div class="modal wide">
@@ -1576,6 +1701,14 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <li><b>Gemischt (Einzel-Zuteilung)</b> – je Mitarbeiter unter der Karte festlegen: zur Rieckstraße, direkt zur Baustelle oder einsammeln.</li>
         <li><b>Einsammeln</b> – ein Fahrzeug ab Rieckstraße holt alle in optimierter Reihenfolge ab.</li>
         <li><b>Einer zur Rieckstraße, Rest direkt</b> – der Nächstgelegene fährt zur Rieckstraße, die anderen direkt zur Baustelle.</li>
+      </ul>
+
+      <h4>🏢 Kunden am Weg</h4>
+      <ul class="help-ul">
+        <li><b>Idee</b> – wenn du zu einer Baustelle/einem Kunden fährst, zeigt die App weitere Kunden, die in der Nähe deiner Route liegen. So lassen sich Besuche bündeln.</li>
+        <li><b>Einstellen</b> – Panel „🏢 Kunden am Weg" (linke Spalte): Häkchen setzen, Inhaber wählen (<b>Alle</b>, <b>Nur meine</b> oder ein Kollege) und den max. Abstand zur Route (km). „Ich bin" bestimmt, wer „meine Kunden" sind.</li>
+        <li><b>Ergebnis</b> – nach „Route berechnen" erscheinen passende Kunden als Marker auf der Karte (orange = meine, türkis = Kollege) und als Liste „Kunden am Weg" mit Abstand zur Route, Telefon-Link, <b>📍 Karte</b> und <b>➔ als Ziel</b> (plant die Fahrt dorthin weiter).</li>
+        <li><b>Kunden pflegen</b> – über das Menü ☰ → „🏢 Kunden verwalten" oder den Button im Panel: anlegen, bearbeiten, löschen, aus Excel importieren (Kunde · Inhaber · Straße · PLZ · Ort · Telefon) und mit „💾 Für Server speichern" als gemeinsame <code>kunden.js</code> für alle ablegen.</li>
       </ul>
 
       <h4>Was kann das Programm noch?</h4>
@@ -1696,6 +1829,7 @@ function nfKm(meters){
   if(meters==null||isNaN(meters)) return "–";
   return (meters/1000).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})+" km";
 }
+function nf1(x){ return (x==null||isNaN(x))?"–":Number(x).toLocaleString("de-DE",{maximumFractionDigits:1}); }
 function fmtDauer(sec){
   if(sec==null||isNaN(sec)) return "–";
   const totalMin=Math.round(sec/60), std=Math.floor(totalMin/60), min=totalMin%60;
@@ -1787,7 +1921,7 @@ function renderHistory(){
 const SETTINGS_KEY="wibbelt.einstellungen.v1";
 const SETTING_IDS=["profile","departTime","timeMode"];   // costKm/costH/seats kommen aus den Voreinstellungen (⚙️)
 /* Version / Hilfe / Start-Erklärung */
-const APP_VERSION="v65";
+const APP_VERSION="v66";
 const INTRO_KEY="wibbelt.intro.v1";
 function openHelp(){ document.getElementById("helpBg").classList.add("open"); }
 function closeHelp(){ document.getElementById("helpBg").classList.remove("open"); }
@@ -1807,7 +1941,8 @@ function defaultConfig(){ return {
   costKm:0.20, costH:0, seats:2,
   filter:{ Projektleiter:"ohne", Monteur:"", Solvay:"ohne", Wiederholt:"ohne", Werkstatt:"ohne" },
   onlyActive:true, radiusOn:false, radiusKm:70, radiusRef:"ziel",
-  panelFahrt:true, panelFilter:true    // true = beim Start geöffnet
+  panelFahrt:true, panelFilter:true,   // true = beim Start geöffnet
+  kundenOn:false, kundenKorridor:5, kundenInhaber:"alle", panelKunden:false, ich:""
 }; }
 let CONFIG = defaultConfig();
 function loadConfig(){
@@ -1837,6 +1972,12 @@ function applyConfigDefaults(){
   // Panels auf/zu
   const pf=document.getElementById("panel-fahrt"); if(pf) pf.classList.toggle("collapsed", !CONFIG.panelFahrt);
   const pl=document.getElementById("panel-filter"); if(pl) pl.classList.toggle("collapsed", !CONFIG.panelFilter);
+  const pk=document.getElementById("panel-kunden"); if(pk) pk.classList.toggle("collapsed", !CONFIG.panelKunden);
+  // Kunden am Weg
+  const kOn=document.getElementById("kundenOn"); if(kOn) kOn.checked=!!CONFIG.kundenOn;
+  setv("kundenKorridor", CONFIG.kundenKorridor);
+  setv("ichInput", CONFIG.ich||"");
+  refreshKundenInhaberSelect();   // füllt #kundenInhaber + Datalists und setzt die gespeicherte Auswahl
   // Filter-Chips auf Startzustand
   applyFilterConfig();
 }
@@ -2010,7 +2151,10 @@ function uid(){ return (crypto.randomUUID? crypto.randomUUID() : "id"+Date.now()
 let start = { ...START_DEFAULT };
 let ziel  = null;
 let mitarbeiter = [];              // [{id,name,adresse,lat,lon,gruppe,aktiv}]
-let map, baseLayers, layerGroup, empLayer;
+let kunden = [];                   // [{id,name,inhaber,adresse,lat,lon,telefon,notiz,aktiv}]
+let kundenShared = false;          // true, wenn kunden.js (gemeinsame Datei) geladen wurde
+let lastRouteCoords = null;        // Polylinie der aktuellen Route (für „Kunden am Weg")
+let map, baseLayers, layerGroup, empLayer, kundenLayer;
 let lastRows = [];
 let startZielDist = null;          // Distanz Startpunkt (Rieckstraße) -> Ziel, für Mitfahr-Kosten
 let carpoolData = null;            // {emps, order, dist} für Einsammel-Vergleich (Fall 2)
@@ -2060,6 +2204,398 @@ function saveMitarbeiter(){
 function setDataHint(t){ document.getElementById("dataHint").textContent = t||""; }
 
 /* ================================================================
+   Kunden-Ebene: Stammdaten, „Kunden am Weg", Verwaltung
+   ================================================================ */
+function normalizeKunden(arr){
+  return (arr||[]).map(k=>({ id:k.id||uid(), name:k.name||"", inhaber:k.inhaber||"",
+      adresse:k.adresse||"", lat:+k.lat, lon:+k.lon, telefon:k.telefon||"", notiz:k.notiz||"",
+      aktiv:k.aktiv!==false }))
+    .filter(k=>k.name && !isNaN(k.lat) && !isNaN(k.lon));
+}
+function loadKunden(){
+  // 1) Gemeinsame Datei kunden.js (Netzwerk-Freigabe) hat Vorrang
+  if(Array.isArray(window.WIBBELT_KUNDEN) && window.WIBBELT_KUNDEN.length){
+    kunden = normalizeKunden(window.WIBBELT_KUNDEN);
+    kundenShared = true;
+    saveKunden();           // lokaler Cache
+    return;
+  }
+  // 2) Lokaler Browser-Speicher
+  try{
+    const raw = localStorage.getItem(KUNDEN_KEY);
+    if(raw){ kunden = normalizeKunden(JSON.parse(raw)); return; }
+  }catch(e){ console.warn("Kunden localStorage nicht lesbar",e); }
+  kunden = [];
+}
+function saveKunden(){ try{ localStorage.setItem(KUNDEN_KEY, JSON.stringify(kunden)); }catch(e){} }
+function kdDataHint(t){ const el=document.getElementById("kdDataHint"); if(el) el.textContent=t||""; }
+
+/* kunden.js (gemeinsame Datei) zum Ablegen im Netzwerk-Ordner erzeugen */
+function exportKunden(){
+  const clean = kunden.map(({_hit,...k})=>k);
+  const js =
+    "/* Wibbelt Routing – gemeinsame Kunden-Stammdaten.\n"+
+    "   Diese Datei im selben Ordner wie die Routing-HTML ablegen/ersetzen.\n"+
+    "   Zuletzt gespeichert: "+nowStr()+" */\n"+
+    "window.WIBBELT_KUNDEN = "+JSON.stringify(clean,null,2)+";\n";
+  downloadBlob(js,"text/javascript","kunden.js");
+  kdDataHint("„kunden.js“ erzeugt – jetzt im Server-Ordner ablegen/ersetzen, dann sehen alle Kollegen dieselben Kunden.");
+}
+/* kunden.js (window.WIBBELT_KUNDEN = …) ODER JSON-Array laden */
+function importKundenFile(file){
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let arr=null; const txt=String(reader.result);
+    try{ arr=JSON.parse(txt); }catch(e){}
+    if(!Array.isArray(arr)){
+      const m=txt.match(/WIBBELT_KUNDEN\s*=\s*(\[[\s\S]*\])\s*;?/);
+      if(m){ try{ arr=JSON.parse(m[1]); }catch(e){} }
+    }
+    if(!Array.isArray(arr)){ kdDataHint("⚠️ Datei nicht lesbar (erwartet kunden.js oder JSON-Array)."); return; }
+    kunden=normalizeKunden(arr); saveKunden(); afterKundenChange();
+    kdDataHint(kunden.length+" Kunden geladen.");
+  };
+  reader.readAsText(file);
+}
+
+/* kleinste Entfernung eines Punktes zur Routen-Polylinie, in Metern
+   (lokale, ebene Näherung – für Korridore bis ~100 km genau genug) */
+function distToRouteMeters(lat, lon, coords){
+  if(!coords || coords.length===0) return Infinity;
+  const toR=x=>x*Math.PI/180;
+  const mLat=111320, mLon=111320*Math.cos(toR(lat));
+  const px=lon*mLon, py=lat*mLat;
+  let best=Infinity;
+  for(let i=0;i<coords.length;i++){
+    const ax=coords[i][1]*mLon, ay=coords[i][0]*mLat;
+    let d;
+    if(i+1<coords.length){
+      const bx=coords[i+1][1]*mLon, by=coords[i+1][0]*mLat;
+      const dx=bx-ax, dy=by-ay, len2=dx*dx+dy*dy;
+      let t = len2>0 ? ((px-ax)*dx+(py-ay)*dy)/len2 : 0;
+      t=Math.max(0,Math.min(1,t));
+      d=Math.hypot(px-(ax+t*dx), py-(ay+t*dy));
+    }else{
+      d=Math.hypot(px-ax, py-ay);
+    }
+    if(d<best) best=d;
+  }
+  return best;
+}
+
+function ichName(){ return (CONFIG.ich||"").trim(); }
+function kundeMine(k){ const me=ichName().toLowerCase(); return !!me && (k.inhaber||"").trim().toLowerCase()===me; }
+/* eindeutige Inhaber-Namen (sortiert) */
+function inhaberList(){
+  const set=new Map();
+  kunden.forEach(k=>{ const n=(k.inhaber||"").trim(); if(n) set.set(n.toLowerCase(), n); });
+  return [...set.values()].sort((a,b)=>a.localeCompare(b,"de"));
+}
+/* füllt den Inhaber-Filter (#kundenInhaber) und die Namens-Datalists */
+function refreshKundenInhaberSelect(){
+  const sel=document.getElementById("kundenInhaber"); if(!sel) return;
+  const prev = CONFIG.kundenInhaber || "alle";
+  const me=ichName();
+  let html='<option value="alle">Alle Inhaber</option>';
+  html+='<option value="ich">Nur meine'+(me?' ('+escapeHtml(me)+')':'')+'</option>';
+  inhaberList().forEach(n=>{ html+='<option value="inh:'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>'; });
+  sel.innerHTML=html;
+  // vorige Auswahl beibehalten, sofern noch vorhanden
+  sel.value = [...sel.options].some(o=>o.value===prev) ? prev : "alle";
+  CONFIG.kundenInhaber = sel.value;
+  fillInhaberDatalists();
+}
+function fillInhaberDatalists(){
+  const opts = inhaberList().map(n=>'<option value="'+escapeHtml(n)+'">').join("");
+  const a=document.getElementById("ichList"); if(a) a.innerHTML=opts;
+  const b=document.getElementById("kdInhaberList"); if(b) b.innerHTML=opts;
+}
+/* aktive Kunden nach Inhaber-Auswahl filtern */
+function kundenByFilter(){
+  const sel = CONFIG.kundenInhaber || "alle";
+  return kunden.filter(k=>k.aktiv).filter(k=>{
+    if(sel==="alle") return true;
+    if(sel==="ich")  return kundeMine(k);
+    if(sel.indexOf("inh:")===0) return (k.inhaber||"").trim().toLowerCase()===sel.slice(4).trim().toLowerCase();
+    return true;
+  });
+}
+function telHref(t){ return "tel:"+String(t||"").replace(/[^+0-9]/g,""); }
+function iconForKunde(k){ return markerIcon(kundeMine(k)?"kunde":"kunde-fremd","🏢"); }
+
+/* Bedien-Einstellungen aus dem Kunden-Panel in CONFIG übernehmen */
+function saveKundenPrefs(){
+  const on=document.getElementById("kundenOn");       if(on) CONFIG.kundenOn=on.checked;
+  const kor=parseFloat(document.getElementById("kundenKorridor").value); CONFIG.kundenKorridor=isNaN(kor)?5:Math.max(0.2,kor);
+  const sel=document.getElementById("kundenInhaber");  if(sel) CONFIG.kundenInhaber=sel.value;
+  const ich=document.getElementById("ichInput");       if(ich) CONFIG.ich=ich.value.trim();
+  saveConfig();
+}
+
+/* Kunden entlang der aktuellen Route ermitteln, auf Karte + als Liste zeigen */
+function renderKundenEntlang(){
+  if(kundenLayer) kundenLayer.clearLayers();
+  const card=document.getElementById("kundenCard");
+  const wrap=document.getElementById("kundenAlongWrap");
+  const info=document.getElementById("kundenAlongInfo");
+  const cnt =document.getElementById("kundenAlongCount");
+  if(!card) return;
+  if(!CONFIG.kundenOn || !lastRouteCoords || lastRouteCoords.length<2){ card.style.display="none"; return; }
+  card.style.display="";
+  const korr = (CONFIG.kundenKorridor||5);
+  const selName = (function(){ const s=CONFIG.kundenInhaber||"alle";
+    if(s==="alle") return "alle Inhaber"; if(s==="ich") return "meine Kunden"+(ichName()?" ("+ichName()+")":""); return s.slice(4); })();
+  if(CONFIG.kundenInhaber==="ich" && !ichName()){
+    cnt.textContent=""; wrap.innerHTML="";
+    info.innerHTML='Für „Nur meine" bitte unter <b>Kunden am Weg</b> deinen Namen bei <b>„Ich bin"</b> eintragen.';
+    return;
+  }
+  const zielPt = ziel ? {lat:ziel.lat,lon:ziel.lon} : null;
+  const hits = kundenByFilter().map(k=>{
+      return { k, dm:distToRouteMeters(k.lat,k.lon,lastRouteCoords) };
+    })
+    .filter(x=> x.dm <= korr*1000)
+    .filter(x=> !(zielPt && haversine({lat:x.k.lat,lon:x.k.lon},zielPt) < 150))  // das Ziel selbst nicht als „am Weg"
+    .sort((a,b)=>a.dm-b.dm);
+  cnt.textContent="("+hits.length+")";
+  if(hits.length===0){
+    wrap.innerHTML='<div class="result-empty">Keine Kunden im Umkreis von '+nf1(korr)+' km entlang der Route.</div>';
+    info.textContent="Gefiltert nach: "+selName+".";
+    return;
+  }
+  info.innerHTML=hits.length+' Kunde(n) im Umkreis von <b>'+nf1(korr)+' km</b> entlang der Route · Inhaber: <b>'+escapeHtml(selName)+'</b>. '+
+    'Klick auf <b>📍</b> zeigt den Kunden auf der Karte, <b>➔ als Ziel</b> plant die Fahrt dorthin.';
+  // Karte
+  hits.forEach(({k,dm})=>{
+    const mine=kundeMine(k);
+    const tip='<b>'+escapeHtml(k.name)+'</b>'+(k.inhaber?' · '+escapeHtml(k.inhaber):'')+'<br>'+escapeHtml(k.adresse)+
+      '<br>Abstand zur Route: '+nfKm(dm)+(k.telefon?'<br>☎ '+escapeHtml(k.telefon):'')+(k.notiz?'<br><i>'+escapeHtml(k.notiz)+'</i>':'');
+    const mk=L.marker([k.lat,k.lon],{icon:iconForKunde(k)}).bindPopup(tip).bindTooltip(escapeHtml(k.name),{direction:"top",offset:[0,-24]});
+    k._mk=mk; kundenLayer.addLayer(mk);
+  });
+  // Liste
+  wrap.innerHTML = hits.map(({k,dm})=>{
+    const mine=kundeMine(k);
+    const badge='<span class="kd-badge'+(mine?'':' fremd')+'">'+(mine?'meiner':escapeHtml(k.inhaber||'Kollege'))+'</span>';
+    const dot='<span class="kd-dot" style="background:'+(mine?'#f97316':'#0891b2')+'"></span>';
+    const sub=escapeHtml(k.adresse)+' · <b>'+nfKm(dm)+'</b> zur Route';
+    const acts='<div class="kd-acts">'+
+        '<button type="button" data-pan="'+k.id+'">📍 Karte</button>'+
+        '<button type="button" data-ziel="'+k.id+'">➔ als Ziel</button>'+
+        (k.telefon?'<a href="'+telHref(k.telefon)+'">☎ '+escapeHtml(k.telefon)+'</a>':'')+
+      '</div>';
+    return '<div class="kd-item">'+dot+'<div class="kd-main"><div class="kd-name">'+escapeHtml(k.name)+' '+badge+'</div>'+
+      '<div class="kd-sub">'+sub+(k.notiz?' · '+escapeHtml(k.notiz):'')+'</div>'+acts+'</div></div>';
+  }).join("");
+  wrap.querySelectorAll("[data-pan]").forEach(b=>b.addEventListener("click",()=>panKunde(b.dataset.pan)));
+  wrap.querySelectorAll("[data-ziel]").forEach(b=>b.addEventListener("click",()=>setKundeAsZiel(b.dataset.ziel)));
+}
+function panKunde(id){
+  const k=kunden.find(x=>x.id===id); if(!k||!map) return;
+  map.setView([k.lat,k.lon], Math.max(map.getZoom(),13), {animate:true});
+  if(k._mk) k._mk.openPopup();
+}
+function setKundeAsZiel(id){
+  const k=kunden.find(x=>x.id===id); if(!k) return;
+  ziel={ label:k.name+" · "+k.adresse, lat:k.lat, lon:k.lon };
+  document.getElementById("zielInput").value=ziel.label;
+  const kz=document.getElementById("kundeZielInput"); if(kz) kz.value="";
+  renderEmployees();
+  calculate();
+}
+
+/* „Kunde als Ziel"-Schnellauswahl (lokale Suche, ohne API) */
+function wireKundeZielPicker(){
+  const input=document.getElementById("kundeZielInput"), sug=document.getElementById("kundeZielSuggest");
+  if(!input||!sug) return;
+  let items=[], active=-1;
+  const close=()=>{ sug.classList.remove("open"); active=-1; };
+  function render(){
+    if(items.length===0){ sug.innerHTML='<div class="empty">Kein Kunde gefunden</div>'; sug.classList.add("open"); return; }
+    sug.innerHTML=items.map((k,i)=>'<div class="item'+(i===active?' active':'')+'" data-i="'+i+'"><b>'+escapeHtml(k.name)+'</b>'+
+      (k.inhaber?' <span style="color:#64748b">· '+escapeHtml(k.inhaber)+'</span>':'')+'<br><span style="font-size:12px;color:#64748b">'+escapeHtml(k.adresse)+'</span></div>').join("");
+    sug.classList.add("open");
+  }
+  function search(q){
+    q=q.trim().toLowerCase();
+    const base=kunden.filter(k=>k.aktiv);
+    items=(q? base.filter(k=>(k.name+" "+k.inhaber+" "+k.adresse).toLowerCase().includes(q)) : base)
+      .sort((a,b)=>a.name.localeCompare(b.name,"de")).slice(0,12);
+  }
+  input.addEventListener("input",()=>{ search(input.value); active=-1; render(); });
+  input.addEventListener("focus",()=>{ search(input.value); active=-1; render(); });
+  input.addEventListener("keydown",e=>{
+    if(!sug.classList.contains("open")) return;
+    if(e.key==="ArrowDown"){ active=Math.min(active+1,items.length-1); render(); e.preventDefault(); }
+    else if(e.key==="ArrowUp"){ active=Math.max(active-1,0); render(); e.preventDefault(); }
+    else if(e.key==="Enter"){ if(active>=0&&items[active]){ setKundeAsZiel(items[active].id); close(); e.preventDefault(); } }
+    else if(e.key==="Escape"){ close(); }
+  });
+  sug.addEventListener("mousedown",e=>{ const it=e.target.closest(".item"); if(it){ e.preventDefault(); const k=items[+it.dataset.i]; if(k){ setKundeAsZiel(k.id); close(); } } });
+  input.addEventListener("blur",()=>setTimeout(close,150));
+}
+
+/* ---- Kunden-Verwaltung (Tabelle) ---- */
+function openKunden(){ document.getElementById("kdSearch").value=""; renderKundenTable(); fillInhaberDatalists(); document.getElementById("kundenBg").classList.add("open"); }
+function closeKunden(){ document.getElementById("kundenBg").classList.remove("open"); }
+let kdSort={ key:"name", dir:1 };
+function kdKeyVal(k,key){
+  if(key==="name")    return (k.name||"").toLowerCase();
+  if(key==="inhaber") return (k.inhaber||"").toLowerCase();
+  if(key==="adresse") return (k.adresse||"").toLowerCase();
+  if(key==="aktiv")   return k.aktiv?0:1;
+  return "";
+}
+function renderKundenTable(){
+  const q=document.getElementById("kdSearch").value.trim().toLowerCase();
+  let list=[...kunden];
+  if(q) list=list.filter(k=>(k.name+" "+k.inhaber+" "+k.adresse+" "+(k.telefon||"")).toLowerCase().includes(q));
+  list.sort((a,b)=>{ const av=kdKeyVal(a,kdSort.key), bv=kdKeyVal(b,kdSort.key);
+    return kdSort.dir*(av<bv?-1:av>bv?1:0) || a.name.localeCompare(b.name,"de"); });
+  document.getElementById("kundenCount").textContent = kunden.length+" gesamt"+(q?" · "+list.length+" gefiltert":"");
+  const arrow=k=>kdSort.key===k?(kdSort.dir>0?' ▲':' ▼'):'';
+  if(kunden.length===0){
+    document.getElementById("kundenWrap").innerHTML='<div class="result-empty">Noch keine Kunden. Mit „＋ Kunde" anlegen oder „⭱ Aus Excel" importieren.</div>';
+    return;
+  }
+  let html='<table><thead><tr>'+
+    '<th class="kdsort" data-k="name" style="cursor:pointer">Kunde'+arrow("name")+'</th>'+
+    '<th class="kdsort" data-k="inhaber" style="cursor:pointer">Inhaber'+arrow("inhaber")+'</th>'+
+    '<th class="kdsort" data-k="adresse" style="cursor:pointer">Adresse'+arrow("adresse")+'</th>'+
+    '<th>Telefon</th>'+
+    '<th class="kdsort" data-k="aktiv" style="cursor:pointer; text-align:center">Aktiv'+arrow("aktiv")+'</th>'+
+    '<th></th></tr></thead><tbody>';
+  list.forEach(k=>{
+    html+='<tr'+(k.aktiv?'':' style="opacity:.55"')+'>'+
+      '<td><b>'+escapeHtml(k.name)+'</b>'+(k.notiz?'<br><span style="font-size:11px;color:#64748b">'+escapeHtml(k.notiz)+'</span>':'')+'</td>'+
+      '<td>'+escapeHtml(k.inhaber||"–")+'</td>'+
+      '<td style="font-size:12.5px">'+escapeHtml(k.adresse)+'</td>'+
+      '<td>'+(k.telefon?'<a href="'+telHref(k.telefon)+'">'+escapeHtml(k.telefon)+'</a>':'–')+'</td>'+
+      '<td style="text-align:center"><input type="checkbox" data-aktiv="'+k.id+'"'+(k.aktiv?' checked':'')+'></td>'+
+      '<td style="white-space:nowrap; text-align:right">'+
+        '<button type="button" class="linkbtn" data-edit="'+k.id+'">✏️</button> '+
+        '<button type="button" class="linkbtn" data-del="'+k.id+'" style="color:#b91c1c">🗑</button></td></tr>';
+  });
+  html+='</tbody></table>';
+  const wrap=document.getElementById("kundenWrap"); wrap.innerHTML=html;
+  wrap.querySelectorAll(".kdsort").forEach(th=>th.addEventListener("click",()=>{
+    const k=th.dataset.k; if(kdSort.key===k) kdSort.dir*=-1; else { kdSort.key=k; kdSort.dir=1; } renderKundenTable();
+  }));
+  wrap.querySelectorAll("[data-aktiv]").forEach(c=>c.addEventListener("change",()=>{
+    const k=kunden.find(x=>x.id===c.dataset.aktiv); if(k){ k.aktiv=c.checked; saveKunden(); afterKundenChange(false); }
+  }));
+  wrap.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openKdForm(b.dataset.edit)));
+  wrap.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click",()=>{
+    const k=kunden.find(x=>x.id===b.dataset.del); if(!k) return;
+    if(confirm('Kunde „'+k.name+'" wirklich löschen?')){ kunden=kunden.filter(x=>x.id!==k.id); saveKunden(); renderKundenTable(); afterKundenChange(); }
+  }));
+}
+
+/* ---- Kunde hinzufügen/bearbeiten ---- */
+let kdEditId=null, kdFormGeo=null;
+function openKdForm(id){
+  kdEditId=id||null; kdFormGeo=null;
+  const k = id? kunden.find(x=>x.id===id) : null;
+  document.getElementById("kdFormTitle").textContent = k? "Kunde bearbeiten" : "Kunde hinzufügen";
+  document.getElementById("kdName").value   = k? k.name   : "";
+  document.getElementById("kdInhaber").value= k? k.inhaber: (ichName()||"");
+  document.getElementById("kdTelefon").value= k? k.telefon: "";
+  document.getElementById("kdNotiz").value  = k? k.notiz  : "";
+  document.getElementById("kdAdresse").value= k? k.adresse: "";
+  document.getElementById("kdFormErr").className="err";
+  if(k) kdFormGeo={label:k.adresse, lat:k.lat, lon:k.lon};
+  fillInhaberDatalists();
+  document.getElementById("kdFormBg").classList.add("open");
+  setTimeout(()=>document.getElementById("kdName").focus(),50);
+}
+function closeKdForm(){ document.getElementById("kdFormBg").classList.remove("open"); }
+async function saveKdForm(){
+  const err=document.getElementById("kdFormErr");
+  const name=document.getElementById("kdName").value.trim();
+  const inhaber=document.getElementById("kdInhaber").value.trim();
+  const telefon=document.getElementById("kdTelefon").value.trim();
+  const notiz=document.getElementById("kdNotiz").value.trim();
+  const adresse=document.getElementById("kdAdresse").value.trim();
+  if(!name){ err.textContent="Bitte einen Kundennamen eingeben."; err.className="err show"; return; }
+  if(!adresse){ err.textContent="Bitte eine Adresse eingeben."; err.className="err show"; return; }
+  let geo=kdFormGeo;
+  if(!geo || geo.label!==adresse){        // Adresse geändert/neu -> geokodieren
+    if(!checkKey()){ err.textContent="Geoapify-Key fehlt – bitte oben im Quelltext eintragen."; err.className="err show"; return; }
+    const btn=document.getElementById("kdFormSave"); btn.disabled=true; const old=btn.textContent; btn.textContent="Suche Adresse …";
+    try{ const g=await geocode(adresse); if(!g||!g.length){ err.textContent="Adresse nicht gefunden – bitte prüfen."; err.className="err show"; btn.disabled=false; btn.textContent=old; return; } geo=g[0]; }
+    catch(e){ err.textContent=errText(e instanceof TypeError?{type:"offline"}:e); err.className="err show"; btn.disabled=false; btn.textContent=old; return; }
+    btn.disabled=false; btn.textContent=old;
+  }
+  if(kdEditId){
+    const k=kunden.find(x=>x.id===kdEditId);
+    if(k){ Object.assign(k,{name,inhaber,telefon,notiz,adresse,lat:geo.lat,lon:geo.lon}); }
+  }else{
+    kunden.push({ id:uid(), name, inhaber, telefon, notiz, adresse, lat:geo.lat, lon:geo.lon, aktiv:true });
+  }
+  saveKunden(); closeKdForm(); renderKundenTable(); afterKundenChange();
+  kdDataHint("Kunde gespeichert ("+kunden.length+" gesamt).");
+}
+
+/* ---- Kunden-Excel-Import (Kunde · Inhaber · Straße · PLZ · Ort · Telefon) ---- */
+function openKdImport(){
+  document.getElementById("kdImportText").value="";
+  document.getElementById("kdImportErr").className="err";
+  document.getElementById("kdImportProgress").textContent="";
+  document.getElementById("kdImportBg").classList.add("open");
+  setTimeout(()=>document.getElementById("kdImportText").focus(),50);
+}
+function closeKdImport(){ document.getElementById("kdImportBg").classList.remove("open"); }
+function kdImportError(t){ const e=document.getElementById("kdImportErr"); e.textContent=t; e.className="err show"; }
+function parseKdImport(text){
+  const lines=text.split(/\r?\n/).map(l=>l.replace(/\s+$/,"")).filter(l=>l.trim());
+  const out=[];
+  lines.forEach((line,idx)=>{
+    const delim = line.indexOf("\t")>=0?"\t":(line.indexOf(";")>=0?";":",");
+    const c=line.split(delim).map(x=>x.trim());
+    if(idx===0 && /^(kunde|name|firma)$/i.test(c[0]||"")) return;    // Kopfzeile
+    const name=c[0]||"", inhaber=c[1]||"";
+    let adresse, telefon="";
+    if(c.length>=5){ const str=c[2]||"", plz=c[3]||"", ort=c[4]||""; telefon=c[5]||"";
+      adresse=[str,[plz,ort].filter(Boolean).join(" ")].filter(Boolean).join(", "); }
+    else { adresse=c.slice(2).join(", ").replace(/^,\s*/,"").trim(); }
+    if(!name || !adresse) return;
+    out.push({ name, inhaber, adresse, telefon });
+  });
+  return out;
+}
+async function runKdImport(replace){
+  const rows=parseKdImport(document.getElementById("kdImportText").value);
+  if(rows.length===0){ kdImportError("Keine gültigen Zeilen erkannt (erwartet: Kunde · Inhaber · Straße · PLZ · Ort · Telefon)."); return; }
+  if(!checkKey()){ kdImportError("Geoapify-Key fehlt – bitte oben im Quelltext eintragen."); return; }
+  const btnA=document.getElementById("kdImportAdd"), btnR=document.getElementById("kdImportReplace");
+  btnA.disabled=btnR.disabled=true;
+  const prog=document.getElementById("kdImportProgress");
+  const created=[]; let ok=0, fail=0; const failed=[];
+  try{
+    for(let i=0;i<rows.length;i+=4){
+      const slice=rows.slice(i,i+4);
+      const geos=await Promise.all(slice.map(r=>geocode(r.adresse).then(g=>g&&g[0]||null).catch(()=>null)));
+      slice.forEach((r,k)=>{ const g=geos[k];
+        if(g){ created.push({ id:uid(), name:r.name, inhaber:r.inhaber, telefon:r.telefon||"", notiz:"", adresse:r.adresse, lat:g.lat, lon:g.lon, aktiv:true }); ok++; }
+        else { fail++; failed.push(r.name); } });
+      prog.textContent="Geokodiere … "+Math.min(i+4,rows.length)+" / "+rows.length;
+      await new Promise(res=>setTimeout(res,200));
+    }
+  }catch(e){ kdImportError(errText(e instanceof TypeError?{type:"offline"}:e)); btnA.disabled=btnR.disabled=false; return; }
+  if(created.length===0){ kdImportError("Keine Adresse konnte geokodiert werden. Bitte Anschriften prüfen."); btnA.disabled=btnR.disabled=false; return; }
+  if(replace) kunden=created; else kunden=kunden.concat(created);
+  saveKunden(); btnA.disabled=btnR.disabled=false; closeKdImport(); renderKundenTable(); afterKundenChange();
+  kdDataHint(ok+" Kunden importiert"+(fail?" · "+fail+" ohne Treffer übersprungen ("+failed.slice(0,3).join(", ")+(failed.length>3?" …":"")+")":"")+".");
+}
+
+/* nach jeder Kundenänderung: Filter-Optionen & Anzeige aktualisieren */
+function afterKundenChange(rerenderSelect=true){
+  if(rerenderSelect) refreshKundenInhaberSelect();
+  fillInhaberDatalists();
+  renderKundenEntlang();
+}
+
+/* ================================================================
    Karte
    ================================================================ */
 function initMap(){
@@ -2087,6 +2623,7 @@ function initMap(){
   baseLayers = { "Straßenkarte":strasse, "Klassisch (OSM)":klassisch, "Hell":hell, "Dunkel":dunkel };
   L.control.layers(baseLayers,null,{position:"topright", collapsed:false}).addTo(map);
   empLayer   = L.layerGroup().addTo(map);   // persistente Mitarbeiter-Marker (dauerhaft sichtbar)
+  kundenLayer= L.layerGroup().addTo(map);   // Kunden am Weg (pro Berechnung/Umschalten neu)
   layerGroup = L.layerGroup().addTo(map);   // Route + Start/Ziel (wird pro Berechnung neu gezeichnet)
   return true;
 }
@@ -2702,7 +3239,9 @@ function clearResults(){
   document.getElementById("carpoolCard").style.display="none";
   document.getElementById("summaryCard").style.display="none";
   document.getElementById("assignBlock").style.display="none";
-  lastRows=[]; lastRoute=null; lastRouteMeta=null; orderMap=null; carpoolData=null; startZielDist=null;
+  if(kundenLayer){ try{ kundenLayer.clearLayers(); }catch(e){} }
+  const kc=document.getElementById("kundenCard"); if(kc) kc.style.display="none";
+  lastRows=[]; lastRoute=null; lastRouteMeta=null; orderMap=null; carpoolData=null; startZielDist=null; lastRouteCoords=null;
   document.getElementById("csvBtn").disabled=true;
   if(empLayer) renderMapEmployees();
 }
@@ -2814,6 +3353,7 @@ async function calculate(){
    ================================================================ */
 function drawResult(route,rows,collect,labelOverride){
   // Kartenteil nur, wenn Leaflet/Karte verfügbar sind
+  lastRouteCoords = route.coords || null;
   if(map){
     layerGroup.clearLayers();
     L.polyline(route.coords,{ color:"#2563eb", weight:5, opacity:.85 }).addTo(layerGroup);
@@ -2846,6 +3386,7 @@ function drawResult(route,rows,collect,labelOverride){
   lastRouteMeta={label, ti, profLabel};
 
   renderTable();
+  renderKundenEntlang();   // Kunden am Weg (falls aktiviert)
 }
 function rowVal(r,k){
   if(k==="cost") return calcCost(r.distZiel,r.durZiel);
@@ -3388,6 +3929,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   initHelpAndIntro();
   checkKey();
   loadMitarbeiter();
+  loadKunden();
   mitarbeiter.forEach(m=>m._checked = false);      // standardmäßig niemand vorausgewählt
   try{ initMap(); }catch(e){ console.error("Karte konnte nicht initialisiert werden:",e); }
   buildTagChecks();                                // Chips gemäß CONFIG.filter
@@ -3570,6 +4112,39 @@ window.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("stammAdd").addEventListener("click",()=>{ closeStamm(); openModal(null); });
   document.getElementById("stammSearch").addEventListener("input",renderStamm);
   document.getElementById("stammBg").addEventListener("click",e=>{ if(e.target.id==="stammBg") closeStamm(); });
+
+  // ----- Kunden-Ebene -----
+  wireKundeZielPicker();
+  const kOn=document.getElementById("kundenOn");
+  if(kOn) kOn.addEventListener("change",()=>{ saveKundenPrefs(); renderKundenEntlang(); });
+  const kKor=document.getElementById("kundenKorridor");
+  if(kKor) kKor.addEventListener("input",()=>{ saveKundenPrefs(); renderKundenEntlang(); });
+  const kSel=document.getElementById("kundenInhaber");
+  if(kSel) kSel.addEventListener("change",()=>{ saveKundenPrefs(); renderKundenEntlang(); });
+  const ichI=document.getElementById("ichInput");
+  if(ichI) ichI.addEventListener("input",()=>{ saveKundenPrefs(); refreshKundenInhaberSelect(); renderKundenEntlang(); });
+  document.getElementById("kundenBtn").addEventListener("click",openKunden);
+  const mk2=document.getElementById("menuKunden"); if(mk2) mk2.addEventListener("click",()=>{ openMenu(false); openKunden(); });
+  // Kunden-Verwaltung (Modal)
+  document.getElementById("kundenClose").addEventListener("click",closeKunden);
+  document.getElementById("kundenBg").addEventListener("click",e=>{ if(e.target.id==="kundenBg") closeKunden(); });
+  document.getElementById("kdSearch").addEventListener("input",renderKundenTable);
+  document.getElementById("kdAdd").addEventListener("click",()=>openKdForm(null));
+  document.getElementById("kdExcelBtn").addEventListener("click",openKdImport);
+  document.getElementById("kdSaveServer").addEventListener("click",exportKunden);
+  document.getElementById("kdImportJson").addEventListener("click",()=>document.getElementById("kdImportFile").click());
+  document.getElementById("kdImportFile").addEventListener("change",e=>{ if(e.target.files[0]) importKundenFile(e.target.files[0]); e.target.value=""; });
+  // Kunde-Formular
+  document.getElementById("kdFormCancel").addEventListener("click",closeKdForm);
+  document.getElementById("kdFormSave").addEventListener("click",saveKdForm);
+  document.getElementById("kdFormBg").addEventListener("click",e=>{ if(e.target.id==="kdFormBg") closeKdForm(); });
+  wireAutocomplete("kdAdresse","kdSuggest",{ set:s=>{kdFormGeo=s;}, dirty:()=>{ /* freier Text -> beim Speichern geocodieren */ } });
+  // Kunden-Excel-Import
+  document.getElementById("kdImportCancel").addEventListener("click",closeKdImport);
+  document.getElementById("kdImportAdd").addEventListener("click",()=>runKdImport(false));
+  document.getElementById("kdImportReplace").addEventListener("click",()=>runKdImport(true));
+  document.getElementById("kdImportBg").addEventListener("click",e=>{ if(e.target.id==="kdImportBg") closeKdImport(); });
+
   const sw=document.getElementById("stammWrap");
   sw.addEventListener("change",e=>{
     const el=e.target, id=el.dataset&&el.dataset.id; if(!id) return;
