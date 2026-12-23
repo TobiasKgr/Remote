@@ -159,6 +159,34 @@ WAS IST DAS?
 
 
 -------------------------------------------------------
+6) PROJEKTLEITER-MODUS (NEU)
+-------------------------------------------------------
+  Oben rechts der Knopf "👷 Projektleiter" schaltet einen geführten,
+  aufgeräumten Modus ein (der Zustand wird gemerkt). Er bündelt drei Helfer:
+
+  - GEFÜHRTER ABLAUF: Eine Schrittleiste (Ziel → Mitarbeiter → Ansicht →
+    Berechnen) zeigt, was als Nächstes zu tun ist; erledigte Schritte
+    bekommen ein Häkchen.
+
+  - FAHRGEMEINSCHAFTS-VORSCHLAG: Nach der Berechnung schlägt die App konkrete
+    Fahrzeuge vor – wer fährt und wer fährt mit (Fahrer = der/die am nächsten
+    zur Rieckstraße), inkl. bezahlter Stunden und ersparter Anfahrt. Mit
+    "📋 Kopieren" lässt sich der Vorschlag direkt per Mail/Nachricht
+    weitergeben. Die Zahl der Sitzplätze steuert die Fahrzeuganzahl
+    (Fahrt-Optionen → "Sitzplätze je Fahrzeug").
+
+  - KUNDEN AM WEG (dein eigener Hinweis): Liegen eigene Kunden (laut Feld
+    "Ich bin") in der Nähe der berechneten Route, meldet die App das oben und
+    bietet "als Zwischenstopp", "anrufen" oder "in der Liste zeigen" an.
+    Ein Zwischenstopp wird zwischen Start und Ziel eingefügt; die Strecke
+    wird neu berechnet und der Mehraufwand (+km / +Min.) angezeigt
+    ("entfernen" nimmt ihn wieder heraus).
+
+  Ist der Modus aus, bleiben alle Funktionen über die normalen Panels
+  erreichbar – die Ansicht ist dann wie gewohnt (gut für die Personalplanung).
+
+
+-------------------------------------------------------
 FEHLERMELDUNGEN
 -------------------------------------------------------
   "Geoapify-Key fehlt/ungültig" -> Schritt 1 prüfen.

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wibbelt Routing</title>
-<!-- App-Version: v66 (Geoapify) -->
+<!-- App-Version: v67 (Geoapify) -->
 
 
 <!-- Leaflet 1.9.4 fest eingebettet (kein CDN nötig) – CSS + JS direkt in dieser Datei -->
@@ -684,6 +684,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <style>
   :root{
     --panel:#ffffff; --line:#e2e8f0; --muted:#64748b;
+    --bg:#f8fafc; --card:#ffffff; --fg:#0f172a;
     --accent:#2563eb; --accent-dark:#1d4ed8; --green:#16a34a; --red:#dc2626;
     --blue:#2563eb; --amber:#d97706;
     --shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
@@ -1012,7 +1013,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .kd-item .kd-dot{flex:none; width:12px; height:12px; border-radius:50%; margin-top:4px}
   .kd-item .kd-main{flex:1; min-width:0}
   .kd-item .kd-name{font-weight:700}
-  .kd-item .kd-sub{font-size:12.5px; color:#64748b; margin-top:1px}
+  .kd-item .kd-sub{font-size:12.5px; color:var(--muted); margin-top:1px}
   .kd-item .kd-acts{display:flex; gap:6px; flex-wrap:wrap; margin-top:5px}
   .kd-item .kd-acts a,.kd-item .kd-acts button{font-size:12px; padding:3px 9px; border-radius:7px;
            border:1px solid var(--line); background:var(--bg); color:var(--fg); cursor:pointer; text-decoration:none}
@@ -1149,6 +1150,45 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .theme-toggle{background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3); color:#fff;
     font-size:18px; line-height:1; width:38px; height:38px; border-radius:10px; cursor:pointer; flex:none}
   .theme-toggle:hover{background:rgba(255,255,255,.28)}
+  .pl-toggle{width:auto; padding:0 12px; height:38px; font-size:13px; font-weight:700; gap:6px}
+  .pl-toggle.active{background:#fff; color:#1e3a8a; border-color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+  @media(max-width:600px){ .pl-toggle{font-size:0; padding:0 11px} .pl-toggle::before{content:"👷"; font-size:18px} }
+  /* Schrittleiste (geführter Ablauf / Projektleiter-Modus) */
+  .steps{display:none; gap:6px; margin:0 0 12px; flex-wrap:wrap}
+  .steps.on{display:flex}
+  .steps .step{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:#64748b;
+    background:var(--bg); border:1px solid var(--line); border-radius:999px; padding:4px 10px}
+  .steps .step .num{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px;
+    border-radius:50%; background:#cbd5e1; color:#fff; font-size:11px; font-weight:800}
+  .steps .step.active{color:var(--blue); border-color:#bfdbfe; background:#eff6ff}
+  .steps .step.active .num{background:var(--blue)}
+  .steps .step.done{color:#15803d; border-color:#bbf7d0; background:#f0fdf4}
+  .steps .step.done .num{background:#22c55e}
+  .steps .step.done .num::after{content:"✓"}
+  .steps .step.done .num span{display:none}
+  /* Projektleiter-Hinweis „eigene Kunden am Weg" */
+  .pl-hint{display:none; align-items:flex-start; gap:10px; margin:0 0 16px; padding:12px 14px;
+    background:#fff7ed; border:1px solid #fed7aa; border-left:4px solid #f97316; border-radius:10px}
+  .pl-hint.on{display:flex}
+  .pl-hint .pl-x{margin-left:auto; background:none; border:none; cursor:pointer; color:#9a3412; font-size:16px; line-height:1; flex:none}
+  .pl-hint .pl-body{flex:1; min-width:0; font-size:13.5px; color:#7c2d12}
+  .pl-hint .pl-body b{color:#9a3412}
+  .pl-hint .pl-acts{display:flex; gap:7px; flex-wrap:wrap; margin-top:8px}
+  .pl-hint .pl-acts a,.pl-hint .pl-acts button{font-size:12.5px; padding:4px 10px; border-radius:8px;
+    border:1px solid #fed7aa; background:#fff; color:#9a3412; cursor:pointer; text-decoration:none; font-weight:600}
+  .pl-hint .pl-acts a:hover,.pl-hint .pl-acts button:hover{background:#ffedd5}
+  /* Fahrgemeinschafts-Plan (B2) */
+  .cp-plan{display:flex; flex-direction:column; gap:10px}
+  .cp-car{border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:var(--card)}
+  .cp-car .cp-head{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:700}
+  .cp-car .cp-badge{font-size:11px; font-weight:800; padding:1px 8px; border-radius:999px; background:#dbeafe; color:#1e40af}
+  .cp-car .cp-sub{font-size:12.5px; color:var(--muted); margin-top:4px}
+  .cp-car.best{border-color:#86efac; box-shadow:0 0 0 1px #86efac inset}
+  .cp-strat{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px}
+  .cp-strat .cp-opt{flex:1; min-width:180px; border:1px solid var(--line); border-radius:10px; padding:9px 11px; cursor:pointer; background:var(--bg)}
+  .cp-strat .cp-opt.sel{border-color:var(--blue); background:#eff6ff}
+  .cp-strat .cp-opt .cp-t{font-weight:700; font-size:13px}
+  .cp-strat .cp-opt .cp-v{font-size:12px; color:#64748b; margin-top:2px}
   /* Drei-Balken-Menü */
   .menu-wrap{position:relative}
   .menu-pop{position:absolute; right:0; top:44px; z-index:1500; min-width:190px; padding:6px;
@@ -1162,7 +1202,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   body.theme-dark .menu-pop button:hover{background:#1e293b}
 
   /* ===== Dark Mode ===== */
-  body.theme-dark{ --panel:#1e293b; --line:#334155; --muted:#94a3b8; background:#0b1220; color:#e2e8f0 }
+  body.theme-dark{ --panel:#1e293b; --line:#334155; --muted:#94a3b8; --bg:#0b1220; --card:#1e293b; --fg:#e2e8f0; background:#0b1220; color:#e2e8f0 }
   body.theme-dark .card h2,body.theme-dark .assign-title,body.theme-dark .panel-head,
   body.theme-dark label.fld,body.theme-dark .chk,body.theme-dark .fld{ color:#e2e8f0 }
   body.theme-dark input[type=text],body.theme-dark input[type=number],body.theme-dark input[type=time],
@@ -1264,6 +1304,7 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
     </div>
   </div>
   <div class="head-tools no-print">
+    <button type="button" id="plToggle" class="theme-toggle pl-toggle" title="Projektleiter-Modus: geführter Ablauf, Fahrgemeinschafts-Vorschlag und Hinweis auf eigene Kunden am Weg" aria-pressed="false">👷 Projektleiter</button>
     <button type="button" id="themeToggle" class="theme-toggle" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten">🌙</button>
     <div class="menu-wrap">
       <button type="button" id="menuBtn" class="theme-toggle" title="Menü" aria-haspopup="true" aria-expanded="false" aria-label="Menü">☰</button>
@@ -1310,6 +1351,12 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
       <div class="trip-tabs no-print">
         <button type="button" class="trip-tab active" data-trip="hin">🚗 Hinfahrt</button>
         <button type="button" class="trip-tab" data-trip="rueck">↩ Rückfahrt</button>
+      </div>
+      <div class="steps" id="stepBar">
+        <div class="step" data-step="ziel"><span class="num"><span>1</span></span> Ziel</div>
+        <div class="step" data-step="emps"><span class="num"><span>2</span></span> Mitarbeiter</div>
+        <div class="step" data-step="mode"><span class="num"><span>3</span></span> Ansicht</div>
+        <div class="step" data-step="calc"><span class="num"><span>4</span></span> Berechnen</div>
       </div>
       <h2 id="tripTitle">Hinfahrt · Ziel &amp; Optionen</h2>
       <label class="fld" for="startInput">Startpunkt</label>
@@ -1521,6 +1568,16 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
 
   <!-- Ergebnisse (volle Breite) -->
   <div class="results">
+    <div class="pl-hint no-print" id="plKundenHint">
+      <div class="pl-body" id="plKundenHintBody"></div>
+      <button type="button" class="pl-x" id="plKundenHintX" title="Ausblenden" aria-label="Ausblenden">✕</button>
+    </div>
+    <div class="card" id="cpPlanCard" style="display:none">
+        <h2>🚗 Fahrgemeinschafts-Vorschlag <span class="count" id="cpPlanCount"></span>
+          <button id="cpPlanCopy" class="copybtn no-print" title="Vorschlag als Text kopieren">📋 Kopieren</button></h2>
+        <div class="hint" id="cpPlanInfo" style="margin-bottom:10px"></div>
+        <div id="cpPlanWrap"></div>
+      </div>
     <div class="card" id="variantsCard" style="display:none">
         <h2>Variantenvergleich <span class="count" id="variantsBest"></span></h2>
         <div id="variantsWrap"></div>
@@ -1701,6 +1758,15 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <li><b>Gemischt (Einzel-Zuteilung)</b> – je Mitarbeiter unter der Karte festlegen: zur Rieckstraße, direkt zur Baustelle oder einsammeln.</li>
         <li><b>Einsammeln</b> – ein Fahrzeug ab Rieckstraße holt alle in optimierter Reihenfolge ab.</li>
         <li><b>Einer zur Rieckstraße, Rest direkt</b> – der Nächstgelegene fährt zur Rieckstraße, die anderen direkt zur Baustelle.</li>
+      </ul>
+
+      <h4>👷 Projektleiter-Modus</h4>
+      <ul class="help-ul">
+        <li>Oben rechts der Knopf <b>👷 Projektleiter</b> schaltet einen geführten, aufgeräumten Modus ein (Zustand wird gemerkt).</li>
+        <li><b>Geführter Ablauf</b> – eine Schrittleiste (Ziel → Mitarbeiter → Ansicht → Berechnen) zeigt, was als Nächstes dran ist.</li>
+        <li><b>Fahrgemeinschafts-Vorschlag</b> – nach der Berechnung schlägt die App konkrete Fahrzeuge vor: wer fährt, wer fährt mit (Fahrer = der/die am nächsten zur Rieckstraße), inkl. bezahlter Stunden und ersparter Anfahrt. Mit „📋 Kopieren" direkt weitergeben.</li>
+        <li><b>Hinweis auf deine Kunden am Weg</b> – liegen eigene Kunden (laut „Ich bin") in der Nähe der Route, meldet die App das oben und bietet <b>als Zwischenstopp</b>, <b>anrufen</b> oder <b>in der Liste zeigen</b> an.</li>
+        <li><b>Zwischenstopp</b> – fügt einen Kunden zwischen Start und Ziel ein; die Strecke wird neu berechnet und der Mehraufwand (+km/+Min.) angezeigt. Über „entfernen" wieder herausnehmen.</li>
       </ul>
 
       <h4>🏢 Kunden am Weg</h4>
@@ -1921,7 +1987,7 @@ function renderHistory(){
 const SETTINGS_KEY="wibbelt.einstellungen.v1";
 const SETTING_IDS=["profile","departTime","timeMode"];   // costKm/costH/seats kommen aus den Voreinstellungen (⚙️)
 /* Version / Hilfe / Start-Erklärung */
-const APP_VERSION="v66";
+const APP_VERSION="v67";
 const INTRO_KEY="wibbelt.intro.v1";
 function openHelp(){ document.getElementById("helpBg").classList.add("open"); }
 function closeHelp(){ document.getElementById("helpBg").classList.remove("open"); }
@@ -1942,7 +2008,8 @@ function defaultConfig(){ return {
   filter:{ Projektleiter:"ohne", Monteur:"", Solvay:"ohne", Wiederholt:"ohne", Werkstatt:"ohne" },
   onlyActive:true, radiusOn:false, radiusKm:70, radiusRef:"ziel",
   panelFahrt:true, panelFilter:true,   // true = beim Start geöffnet
-  kundenOn:false, kundenKorridor:5, kundenInhaber:"alle", panelKunden:false, ich:""
+  kundenOn:false, kundenKorridor:5, kundenInhaber:"alle", panelKunden:false, ich:"",
+  plModus:false
 }; }
 let CONFIG = defaultConfig();
 function loadConfig(){
@@ -1980,6 +2047,7 @@ function applyConfigDefaults(){
   refreshKundenInhaberSelect();   // füllt #kundenInhaber + Datalists und setzt die gespeicherte Auswahl
   // Filter-Chips auf Startzustand
   applyFilterConfig();
+  applyPlModus();
 }
 /* Setzt die Filter-Chips auf die in CONFIG hinterlegten Startzustände */
 function applyFilterConfig(){
@@ -2398,6 +2466,7 @@ function panKunde(id){
 function setKundeAsZiel(id){
   const k=kunden.find(x=>x.id===id); if(!k) return;
   ziel={ label:k.name+" · "+k.adresse, lat:k.lat, lon:k.lon };
+  zwischenstopp=null; zwischenstoppPrev=null;
   document.getElementById("zielInput").value=ziel.label;
   const kz=document.getElementById("kundeZielInput"); if(kz) kz.value="";
   renderEmployees();
@@ -2593,7 +2662,179 @@ function afterKundenChange(rerenderSelect=true){
   if(rerenderSelect) refreshKundenInhaberSelect();
   fillInhaberDatalists();
   renderKundenEntlang();
+  renderPlKundenHint();
 }
+
+/* ================================================================
+   Projektleiter-Modus: geführter Ablauf (A1) + Kunden-Vorschlag (B6)
+   ================================================================ */
+let plHintDismissed = false;   // Hinweis „eigene Kunden am Weg" für diese Reise ausgeblendet
+let zwischenstopp   = null;    // optionaler Zwischenstopp {id,name,adresse,lat,lon}
+
+function applyPlModus(){
+  const on = !!CONFIG.plModus;
+  const btn=document.getElementById("plToggle");
+  if(btn){ btn.classList.toggle("active",on); btn.setAttribute("aria-pressed",on?"true":"false"); }
+  const bar=document.getElementById("stepBar"); if(bar) bar.classList.toggle("on",on);
+  updateSteps();
+  renderPlKundenHint();
+  renderCpPlan();    // Fahrgemeinschafts-Vorschlag ein-/ausblenden
+}
+function togglePlModus(){
+  CONFIG.plModus = !CONFIG.plModus; saveConfig(); applyPlModus();
+  if(CONFIG.plModus){
+    // beim Einschalten den Blick aufräumen: Detail-Panels einklappen, Fokus aufs Ziel
+    const pf=document.getElementById("panel-fahrt"); if(pf) pf.classList.add("collapsed");
+    const plf=document.getElementById("panel-filter"); if(plf) plf.classList.add("collapsed");
+    setStatus("Projektleiter-Modus an: geführter Ablauf, Fahrgemeinschafts-Vorschlag und Hinweis auf deine Kunden am Weg.","ok");
+  }else{
+    setStatus("Projektleiter-Modus aus – alle Funktionen bleiben über die Panels verfügbar.","info");
+  }
+}
+/* Schrittleiste aktualisieren (Ziel → Mitarbeiter → Ansicht → Berechnen) */
+function updateSteps(){
+  const bar=document.getElementById("stepBar"); if(!bar) return;
+  const zielDone = !!ziel;
+  const empsDone = selectedEmployees().length>0;
+  const calcDone = !!lastRoute;
+  const set=(name,state)=>{ const el=bar.querySelector('[data-step="'+name+'"]'); if(!el) return;
+    el.classList.remove("active","done"); if(state) el.classList.add(state); };
+  set("ziel", zielDone?"done":"active");
+  set("emps", !zielDone?null:(empsDone?"done":"active"));
+  set("mode", calcDone?"done":null);
+  set("calc", calcDone?"done":(zielDone?"active":null));
+}
+function scrollToId(id){ const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth", block:"start"}); }
+
+/* B6: aktiver Hinweis auf EIGENE Kunden am Weg (nur im Projektleiter-Modus) */
+function renderPlKundenHint(){
+  const box=document.getElementById("plKundenHint"); if(!box) return;
+  const body=document.getElementById("plKundenHintBody");
+  box.classList.remove("on");
+  if(!CONFIG.plModus || !lastRouteCoords || lastRouteCoords.length<2 || plHintDismissed) return;
+  const me=ichName();
+  if(!me){
+    body.innerHTML='👷 <b>Projektleiter-Modus:</b> Trage unter <b>🏢 Kunden am Weg → „Ich bin"</b> deinen Namen ein – '+
+      'dann weise ich dich automatisch auf <b>deine</b> Kunden am Weg hin.'+
+      '<div class="pl-acts"><button type="button" id="plHintSetIch">Namen eintragen</button></div>';
+    box.classList.add("on");
+    const b=document.getElementById("plHintSetIch");
+    if(b) b.addEventListener("click",()=>{ const p=document.getElementById("panel-kunden"); if(p) p.classList.remove("collapsed");
+      const i=document.getElementById("ichInput"); if(i){ i.scrollIntoView({behavior:"smooth",block:"center"}); i.focus(); } });
+    return;
+  }
+  const korr=(CONFIG.kundenKorridor||5);
+  const zielPt = ziel? {lat:ziel.lat,lon:ziel.lon} : null;
+  const hits = kunden.filter(k=>k.aktiv && kundeMine(k))
+    .map(k=>({k, dm:distToRouteMeters(k.lat,k.lon,lastRouteCoords)}))
+    .filter(x=>x.dm<=korr*1000)
+    .filter(x=>!(zielPt && haversine({lat:x.k.lat,lon:x.k.lon},zielPt)<150))
+    .filter(x=>!(zwischenstopp && zwischenstopp.id===x.k.id))     // schon als Stopp drin
+    .sort((a,b)=>a.dm-b.dm);
+  if(hits.length===0) return;
+  const names = hits.slice(0,3).map(x=>escapeHtml(x.k.name)+" ("+nfKm(x.dm)+")").join(", ")+(hits.length>3?" …":"");
+  const near = hits[0].k;
+  let acts='<div class="pl-acts">'+
+    '<button type="button" id="plHintStop">＋ '+escapeHtml(near.name)+' als Zwischenstopp</button>'+
+    '<button type="button" id="plHintList">📋 alle in der Liste zeigen</button>'+
+    (near.telefon?'<a href="'+telHref(near.telefon)+'">☎ '+escapeHtml(near.telefon)+' anrufen</a>':'')+
+    '</div>';
+  body.innerHTML='💡 <b>'+hits.length+'</b> '+(hits.length===1?'deiner Kunden liegt':'deiner Kunden liegen')+
+    ' auf dem Weg: '+names+'.'+acts;
+  box.classList.add("on");
+  const s=document.getElementById("plHintStop"); if(s) s.addEventListener("click",()=>addZwischenstopp(near.id));
+  const l=document.getElementById("plHintList"); if(l) l.addEventListener("click",()=>{
+    const kOn=document.getElementById("kundenOn");
+    if(kOn && !kOn.checked){ kOn.checked=true; saveKundenPrefs(); renderKundenEntlang(); }
+    scrollToId("kundenCard");
+  });
+}
+
+/* ================================================================
+   B2: Auto-Fahrgemeinschaften (wer fährt wen) – geografisch, ohne API
+   ================================================================ */
+let cpPlanText = "";
+/* Mitarbeiter nach Nähe in Fahrzeuge gruppieren; Fahrer = am nächsten zur Rieckstraße */
+function clusterCarpools(rows, seats){
+  const pool = rows.filter(r=>!isNaN(r.lat)&&!isNaN(r.lon));
+  const unassigned = pool.slice().sort((a,b)=>(b.distStart||0)-(a.distStart||0));  // weit weg zuerst = Saat
+  const cars=[];
+  while(unassigned.length){
+    const car=[unassigned.shift()];
+    while(car.length<seats && unassigned.length){
+      let bi=0, bd=Infinity;
+      unassigned.forEach((c,i)=>{ let d=Infinity;
+        car.forEach(m=>{ const dd=haversine({lat:m.lat,lon:m.lon},{lat:c.lat,lon:c.lon}); if(dd<d) d=dd; });
+        if(d<bd){ bd=d; bi=i; } });
+      car.push(unassigned.splice(bi,1)[0]);
+    }
+    car.sort((a,b)=>(a.distStart||0)-(b.distStart||0));   // Fahrer = nächster zur Rieckstraße
+    cars.push({ driver:car[0], passengers:car.slice(1), members:car });
+  }
+  return cars;
+}
+function buildCpPlanText(cars, seats, fahrt, anfahrt){
+  const L=["Fahrgemeinschafts-Vorschlag ("+cars.length+" Fahrzeug"+(cars.length>1?"e":"")+", "+seats+" Sitze/Fahrzeug):"];
+  cars.forEach((c,i)=>{
+    L.push((i+1)+") Fahrer: "+formatName(c.driver.name)+(c.passengers.length? "  –  mit: "+c.passengers.map(p=>formatName(p.name)).join(", ") : "  –  fährt allein"));
+  });
+  L.push("Gemeinsame Fahrt Rieckstraße→Ziel: "+fmtStd(fahrt)+" bezahlte Stunden, Anfahrt "+fmtEuro(anfahrt)+".");
+  return L.join("\n");
+}
+function renderCpPlan(){
+  const card=document.getElementById("cpPlanCard"); if(!card) return;
+  if(!CONFIG.plModus || lastRows.length<2 || startZielDist==null){ card.style.display="none"; return; }
+  card.style.display="";
+  const seats=seatsPerCar(), dRZ=startZielDist;
+  const cars=clusterCarpools(lastRows, seats);
+  const nCars=cars.length, drivers=nCars, passengers=lastRows.length-nCars;
+  const anfahrt=cars.reduce((s,c)=>s+((c.driver.distStart||0)/1000)*ANFAHRT_EUR_KM,0);   // nur Fahrer fahren an
+  const fahrt=drivers*stdFahrer(dRZ)+passengers*stdBeifahrer(dRZ);
+  const alleEinzel=lastRows.reduce((s,r)=>s+((r.distStart||0)/1000)*ANFAHRT_EUR_KM,0);
+  const spar=alleEinzel-anfahrt;
+  document.getElementById("cpPlanCount").textContent="("+nCars+" Fahrzeug"+(nCars>1?"e":"")+")";
+  const seatNote = seats===1 ? " <b>Hinweis:</b> Bei 1 Sitz/Fahrzeug fährt jeder selbst – erhöhe die Sitzplätze in den Fahrt-Optionen für echte Fahrgemeinschaften." : "";
+  document.getElementById("cpPlanInfo").innerHTML =
+    "<b>"+lastRows.length+"</b> Mitarbeiter · <b>"+seats+"</b> Sitze/Fahrzeug → <b>"+nCars+"</b> Fahrzeug"+(nCars>1?"e":"")+". "+
+    "Vorschlag: Fahrer holen ihre Mitfahrer in der Nähe ab (Luftlinien-Nähe) und fahren zur Rieckstraße; "+
+    "nur die Fahrer haben Anfahrt (<b>"+fmtEuro(anfahrt)+"</b>"+(spar>0.004?", spart "+fmtEuro(spar)+" ggü. Einzelanfahrt":"")+")."+seatNote;
+  let html='<div class="cp-plan">';
+  cars.forEach((c,i)=>{
+    html+='<div class="cp-car">'+
+      '<div class="cp-head"><span class="cp-badge">Fahrzeug '+(i+1)+'</span> 🚗 <b>'+escapeHtml(formatName(c.driver.name))+'</b>'+
+        ' <span style="font-size:12px;color:var(--muted);font-weight:600">Fahrer · '+nfKm(c.driver.distStart)+' zur Rieckstraße</span></div>'+
+      '<div class="cp-sub">'+(c.passengers.length
+          ? 'Mitfahrer: '+c.passengers.map(p=>escapeHtml(formatName(p.name))).join(", ")
+          : '<i>fährt allein</i>')+
+        ' · '+c.members.length+'/'+seats+' Sitze belegt</div></div>';
+  });
+  html+='</div>';
+  html+='<div style="margin-top:10px; font-size:13px; color:var(--fg)">Gemeinsame Fahrt Rieckstraße→Ziel: <b>'+fmtStd(fahrt)+
+    '</b> bezahlte Stunden ('+drivers+' Fahrer, '+passengers+' Mitfahrer) + Anfahrt <b>'+fmtEuro(anfahrt)+'</b>.</div>';
+  html+='<div class="data-btns no-print" style="margin-top:10px"><button type="button" id="cpApplyTreff" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af">➔ Als „Treffpunkt Rieckstraße" rechnen</button></div>';
+  document.getElementById("cpPlanWrap").innerHTML=html;
+  const ap=document.getElementById("cpApplyTreff"); if(ap) ap.addEventListener("click",()=>{
+    const r=document.querySelector('input[name="routeMode"][value="treff"]');
+    if(r && !r.checked){ r.checked=true; r.dispatchEvent(new Event("change",{bubbles:true})); }
+    calculate();
+  });
+  cpPlanText = buildCpPlanText(cars, seats, fahrt, anfahrt);
+}
+
+/* ================================================================
+   B6: Kunde als Zwischenstopp (Besuch auf dem Weg)
+   ================================================================ */
+let zwischenstoppPrev = null;   // Strecke/Zeit vor dem Einfügen – für die Delta-Anzeige
+/* Wegpunkte bis zum Ziel: mit optionalem Zwischenstopp davor */
+function endWaypoints(){ return zwischenstopp ? [{lat:zwischenstopp.lat, lon:zwischenstopp.lon}, ziel] : [ziel]; }
+function addZwischenstopp(id){
+  const k=kunden.find(x=>x.id===id); if(!k || !ziel) return;
+  zwischenstopp={ id:k.id, name:k.name, adresse:k.adresse, lat:k.lat, lon:k.lon };
+  zwischenstoppPrev = lastRoute ? {d:lastRoute.distance, t:lastRoute.duration} : null;
+  setStatus("Zwischenstopp "+escapeHtml(k.name)+" wird eingeplant …","info");
+  calculate();
+}
+function removeZwischenstopp(){ zwischenstopp=null; zwischenstoppPrev=null; calculate(); }
 
 /* ================================================================
    Karte
@@ -2859,6 +3100,7 @@ function renderEmployees(){
 
   if(empLayer) renderMapEmployees();   // Kartenmarker synchron halten
   renderAssignPanel();                 // Einzel-Zuteilung an aktuelle Auswahl anpassen
+  updateSteps();                       // Schrittleiste (Projektleiter-Modus)
 }
 function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
@@ -3181,6 +3423,7 @@ function captureActiveTrip(){
   s.mode=currentMode();
 }
 function restoreActiveTrip(){
+  zwischenstopp=null; zwischenstoppPrev=null;   // Zwischenstopp gehört zur konkreten Fahrt
   const s=tripSlots[activeTrip];
   if(s.start){ start=s.start; document.getElementById("startInput").value=s.startText||s.start.label||""; }
   ziel=s.ziel; document.getElementById("zielInput").value=s.zielText||"";
@@ -3241,6 +3484,9 @@ function clearResults(){
   document.getElementById("assignBlock").style.display="none";
   if(kundenLayer){ try{ kundenLayer.clearLayers(); }catch(e){} }
   const kc=document.getElementById("kundenCard"); if(kc) kc.style.display="none";
+  const ph=document.getElementById("plKundenHint"); if(ph) ph.classList.remove("on");
+  const cpc=document.getElementById("cpPlanCard"); if(cpc) cpc.style.display="none";
+  updateSteps();
   lastRows=[]; lastRoute=null; lastRouteMeta=null; orderMap=null; carpoolData=null; startZielDist=null; lastRouteCoords=null;
   document.getElementById("csvBtn").disabled=true;
   if(empLayer) renderMapEmployees();
@@ -3263,6 +3509,7 @@ function restoreResults(cache){
    ================================================================ */
 async function calculate(){
   syncCheckedState();
+  plHintDismissed=false;   // Kunden-Hinweis für jede neue Berechnung wieder zeigen
   if(!checkKey()){ setStatus(errText({type:"key"}),"err"); return; }
   if(!ziel){
     const q=document.getElementById("zielInput").value.trim();
@@ -3295,7 +3542,7 @@ async function calculate(){
       if(collect){
         orderedEmps = order.map(i=>emps[i]);
         orderMap={}; orderedEmps.forEach((m,i)=>orderMap[m.id]=i+1);
-        route = await getRoute([start,...orderedEmps,ziel]);
+        route = await getRoute([start,...orderedEmps,...endWaypoints()]);
       }else if(mixed){
         // Nur die Einsammel-Gruppe (S) bildet die blaue Route; Reihenfolge in S optimieren
         const grp=assignGroups(emps);
@@ -3304,18 +3551,18 @@ async function calculate(){
           const ord=solveOrder(subDurations(durations, idxList), grp.S.length);
           const orderedS=ord.map(k=>grp.S[k]);
           orderMap={}; orderedS.forEach((m,i)=>orderMap[m.id]=i+1);
-          route = await getRoute([start,...orderedS,ziel]);
+          route = await getRoute([start,...orderedS,...endWaypoints()]);
           mixedLabel = "Einsammel-Route (gemischt)";
         }else{
-          route = await getRoute([start,ziel]);
+          route = await getRoute([start,...endWaypoints()]);
           mixedLabel = "Strecke Rieckstraße→Ziel";
         }
       }else{
-        route = await getRoute([start,ziel]);                // direkte Route zur Anzeige
+        route = await getRoute([start,...endWaypoints()]);   // direkte Route zur Anzeige
       }
     }else{
-      route = await getRoute([start,ziel]);
-      rows=[]; startZielDist=route.distance;                 // ohne Mitarbeiter: reine Strecke
+      route = await getRoute([start,...endWaypoints()]);
+      rows=[]; startZielDist=zwischenstopp ? null : route.distance;  // mit Zwischenstopp ist route.distance nicht die reine Strecke
     }
 
     lastRows=rows;
@@ -3359,8 +3606,13 @@ function drawResult(route,rows,collect,labelOverride){
     L.polyline(route.coords,{ color:"#2563eb", weight:5, opacity:.85 }).addTo(layerGroup);
     L.marker([start.lat,start.lon],{icon:markerIcon("start","S")}).bindPopup("<b>Start</b><br>"+escapeHtml(start.label)).addTo(layerGroup);
     L.marker([ziel.lat,ziel.lon],{icon:markerIcon("ziel","Z")}).bindPopup("<b>Ziel</b><br>"+escapeHtml(ziel.label)).addTo(layerGroup);
+    if(zwischenstopp){
+      L.marker([zwischenstopp.lat,zwischenstopp.lon],{icon:markerIcon("kunde","🏢")})
+        .bindPopup("<b>Zwischenstopp</b><br>"+escapeHtml(zwischenstopp.name)+"<br>"+escapeHtml(zwischenstopp.adresse||"")).addTo(layerGroup);
+    }
     renderMapEmployees();
     const pts=[[start.lat,start.lon],[ziel.lat,ziel.lon],...rows.map(r=>[r.lat,r.lon])];
+    if(zwischenstopp) pts.push([zwischenstopp.lat,zwischenstopp.lon]);
     map.fitBounds(L.latLngBounds(pts).pad(0.15));
   }
 
@@ -3374,7 +3626,18 @@ function drawResult(route,rows,collect,labelOverride){
   if(costEnabled())
     html += '<div class="box cst"><div class="k">Fahrtkosten</div><div class="v">'+fmtEuro(calcCost(route.distance,route.duration))+'</div></div>';
   html += '<div class="box dest"><div class="k">Ziel</div><div class="v">'+escapeHtml(ziel.label)+'</div></div>';
+  if(zwischenstopp){
+    let delta="";
+    if(zwischenstoppPrev && route.distance!=null){
+      const dd=route.distance-zwischenstoppPrev.d, dt=route.duration-zwischenstoppPrev.t;
+      if(dd>5) delta=" (+"+nfKm(dd)+" · +"+fmtDauer(dt)+")";
+    }
+    html += '<div class="box" style="background:#fff7ed;border:1px solid #fed7aa"><div class="k" style="color:#9a3412">Zwischenstopp'+delta+'</div>'+
+      '<div class="v" style="font-size:15px;color:#9a3412">🏢 '+escapeHtml(zwischenstopp.name)+
+      ' <button type="button" id="zwX" class="linkbtn no-print" style="color:#b91c1c;font-size:12px">entfernen</button></div></div>';
+  }
   sum.innerHTML = html;
+  const zx=document.getElementById("zwX"); if(zx) zx.addEventListener("click",removeZwischenstopp);
 
   document.getElementById("printMeta").innerHTML =
     escapeHtml("Start: "+start.label+"  →  Ziel: "+ziel.label+"   |   "+profLabel+" · "+label+" "+nfKm(route.distance)+
@@ -3387,6 +3650,8 @@ function drawResult(route,rows,collect,labelOverride){
 
   renderTable();
   renderKundenEntlang();   // Kunden am Weg (falls aktiviert)
+  renderPlKundenHint();    // Projektleiter-Hinweis: eigene Kunden am Weg (B6)
+  renderCpPlan();          // Fahrgemeinschafts-Vorschlag (B2)
 }
 function rowVal(r,k){
   if(k==="cost") return calcCost(r.distZiel,r.durZiel);
@@ -4026,7 +4291,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   tripSlots.hin.start=start;   tripSlots.hin.startText=start.label;
   tripSlots.rueck.start=start; tripSlots.rueck.startText=start.label;
   wireAutocomplete("startInput","startSuggest",{ set:s=>{start=s;} });
-  wireAutocomplete("zielInput","zielSuggest",{ set:s=>{ziel=s; renderEmployees();}, dirty:()=>{ziel=null;} });
+  wireAutocomplete("zielInput","zielSuggest",{ set:s=>{ziel=s; zwischenstopp=null; zwischenstoppPrev=null; renderEmployees();}, dirty:()=>{ziel=null; zwischenstopp=null; zwischenstoppPrev=null;} });
   wireAutocomplete("mAdresse","mSuggest",{ set:s=>{formGeo=s;}, dirty:()=>{ /* freier Text -> beim Speichern geocodieren */ } });
 
   // Zieladresse aus der Zwischenablage einfügen
@@ -4112,6 +4377,14 @@ window.addEventListener("DOMContentLoaded",()=>{
   document.getElementById("stammAdd").addEventListener("click",()=>{ closeStamm(); openModal(null); });
   document.getElementById("stammSearch").addEventListener("input",renderStamm);
   document.getElementById("stammBg").addEventListener("click",e=>{ if(e.target.id==="stammBg") closeStamm(); });
+
+  // ----- Projektleiter-Modus -----
+  const plBtn=document.getElementById("plToggle"); if(plBtn) plBtn.addEventListener("click",togglePlModus);
+  const plX=document.getElementById("plKundenHintX"); if(plX) plX.addEventListener("click",()=>{ plHintDismissed=true; document.getElementById("plKundenHint").classList.remove("on"); });
+  const cpCopy=document.getElementById("cpPlanCopy"); if(cpCopy) cpCopy.addEventListener("click",async()=>{
+    let ok=false; try{ await navigator.clipboard.writeText(cpPlanText); ok=true; }catch(e){}
+    const t=cpCopy.textContent; cpCopy.textContent= ok?"✓ Kopiert":"Bitte manuell kopieren"; setTimeout(()=>cpCopy.textContent=t,1600);
+  });
 
   // ----- Kunden-Ebene -----
   wireKundeZielPicker();
