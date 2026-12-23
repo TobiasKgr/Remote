@@ -232,9 +232,13 @@ WAS IST DAS?
         Stopps, Gesamtstrecke/-zeit und Besuchsreihenfolge.
       * EIN ZIEL-KUNDE: einen Kunden waehlen; weitere Kunden entlang der
         Strecke werden angezeigt (Kunden am Weg).
-  - PERSONALPLANUNG: Die Mitarbeiter-Spalte gilt in beiden Bereichen -
-    markierte Mitarbeiter fahren mit (bei "Ein Ziel-Kunde" inkl.
-    Entfernungen/Varianten).
+  - PERSONALPLANUNG: Im Projekte-Bereich zeigt die mittlere Spalte NUR die
+    Projektleiter (in den Baustellen die Monteure). Markierte fahren mit
+    (bei "Ein Ziel-Kunde" inkl. Entfernungen/Varianten).
+  - GANZER KUNDENSTAMM AUF DER KARTE: Beim Oeffnen des Projekte-Bereichs und
+    ueber den Knopf "Alle Kunden auf der Karte anzeigen" erscheinen alle
+    (gefilterten) Kunden als Marker. Marker anklicken -> Details + "Als Ziel
+    waehlen".
   - Kunden anlegen/pflegen ueber "Kunden verwalten"; geteilt ueber kunden.js.
 
 
