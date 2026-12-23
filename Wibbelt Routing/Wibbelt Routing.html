@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Wibbelt Routing</title>
-<!-- App-Version: v68 (Geoapify) -->
+<!-- App-Version: v69 (Geoapify) -->
 
 
 <!-- Leaflet 1.9.4 fest eingebettet (kein CDN nötig) – CSS + JS direkt in dieser Datei -->
@@ -1088,6 +1088,31 @@ svg.leaflet-image-layer.leaflet-interactive path {
   body.theme-dark .trip-tab:hover{background:#1e293b}
   body.theme-dark .trip-tab.active{background:#1e293b; color:#93c5fd}
 
+  /* Haupt-Tabs: Baustellen vs. Projekte/Kundenbesuche */
+  .main-tabs{display:flex; gap:8px; margin:0 0 16px; background:#e2e8f0; border-radius:12px; padding:5px}
+  .main-tab{flex:1; border:none; background:none; cursor:pointer; font-size:15.5px; font-weight:800; color:#475569;
+    padding:12px 10px; border-radius:9px; display:flex; align-items:center; justify-content:center; gap:8px}
+  .main-tab:hover{background:#cbd5e1}
+  .main-tab.active{background:#fff; color:var(--accent); box-shadow:0 1px 3px rgba(0,0,0,.14)}
+  body.theme-dark .main-tabs{background:#0f172a}
+  body.theme-dark .main-tab{color:#94a3b8}
+  body.theme-dark .main-tab:hover{background:#1e293b}
+  body.theme-dark .main-tab.active{background:#1e293b; color:#93c5fd}
+  @media print{ .main-tabs{display:none} }
+  /* Kundenliste im Projekte-Bereich */
+  .proj-list{max-height:48vh; overflow:auto; display:flex; flex-direction:column; gap:7px; margin-top:8px}
+  .proj-k{display:flex; align-items:flex-start; gap:9px; padding:8px 10px; border:1px solid var(--line); border-radius:9px; cursor:pointer; background:var(--card)}
+  .proj-k:hover{border-color:#cbd5e1}
+  .proj-k.sel{border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset}
+  .proj-k input{margin-top:3px; flex:none}
+  .proj-k .pk-main{flex:1; min-width:0}
+  .proj-k .pk-name{font-weight:700}
+  .proj-k .pk-sub{font-size:12.5px; color:var(--muted); margin-top:1px}
+  .proj-k .pk-badge{display:inline-block; font-size:10.5px; font-weight:800; padding:1px 7px; border-radius:999px; margin-left:6px; vertical-align:middle}
+  .pk-badge.mine{background:#ffedd5; color:#9a3412}
+  .pk-badge.fremd{background:#cffafe; color:#155e75}
+  .proj-empty{padding:16px 8px; text-align:center; color:var(--muted); font-size:13px}
+
   /* Hin- & Rückfahrt */
   .rt-boxes{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin:10px 0}
   .rt-box{border:1px solid var(--line); border-radius:10px; padding:12px; background:#f8fafc}
@@ -1346,8 +1371,14 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
     </div>
   </div>
 
+  <div class="main-tabs no-print" id="mainTabs">
+    <button type="button" class="main-tab active" data-app="bau">🏗️ Baustellen</button>
+    <button type="button" class="main-tab" data-app="proj">🧑‍💼 Projekte / Kundenbesuche</button>
+  </div>
+  <div class="status no-print" id="status"></div>
+
   <div class="grid3">
-    <!-- Spalte 1: Ziel & Optionen (+ Filter) -->
+    <!-- Spalte 1a (Baustellen): Ziel & Optionen (+ Filter) -->
     <div class="card no-print" id="colControls">
       <div class="trip-tabs no-print">
         <button type="button" class="trip-tab active" data-trip="hin">🚗 Hinfahrt</button>
@@ -1503,7 +1534,36 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         </div>
       </div>
 
-      <div class="status no-print" id="status"></div>
+    </div>
+
+    <!-- Spalte 1b (Projekte): Kundenbesuche -->
+    <div class="card no-print" id="colProj" style="display:none">
+      <h2 style="margin-top:4px">🧑‍💼 Projekte · Kundenbesuche</h2>
+      <div class="hint" style="margin-bottom:10px">Kundenbesuche planen: Kunden auswählen und eine Route berechnen. Mitarbeiter in der Spalte rechts sind die Personalplanung (wer mitfährt).</div>
+
+      <label class="fld">Routen-Art</label>
+      <div class="proj-modes" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px">
+        <label class="chk"><input type="radio" name="projMode" value="tour" checked> <b>Besuchstour</b> – mehrere Kunden nacheinander (optimierte Reihenfolge)</label>
+        <label class="chk"><input type="radio" name="projMode" value="ziel"> <b>Ein Ziel-Kunde</b> – zu einem Kunden, weitere Kunden am Weg werden angezeigt</label>
+      </div>
+      <label class="chk" id="projReturnWrap"><input type="checkbox" id="projReturn"> Rückweg zur Rieckstraße einplanen</label>
+
+      <label class="fld" style="margin-top:10px">Kunden <span class="count" id="projKCount"></span></label>
+      <div class="row" style="gap:8px; align-items:center; flex-wrap:wrap">
+        <select id="projInhaber" class="mini-sel" style="flex:1; min-width:120px"></select>
+        <label class="chk" style="font-size:12px"><input type="checkbox" id="projOnlyActive" checked> nur aktive</label>
+      </div>
+      <div style="position:relative; margin-top:6px">
+        <input type="text" id="projSearch" autocomplete="off" placeholder="🔍 Kunde suchen (Name, Ort, Inhaber) …" style="width:100%">
+      </div>
+      <div class="proj-list" id="projKundenList"></div>
+      <div class="data-btns" style="margin-top:8px">
+        <button type="button" class="linkbtn" id="projSelNone">Auswahl leeren</button>
+        <button type="button" id="projManage" style="background:#fff7ed;border-color:#fed7aa;color:#9a3412">🏢 Kunden verwalten</button>
+      </div>
+
+      <button class="primary" id="projCalcBtn" style="margin-top:12px">Besuchsroute berechnen</button>
+      <div class="hint" id="projHint" style="margin-top:8px"></div>
     </div>
 
     <!-- Spalte 2: Mitarbeiter -->
@@ -1586,7 +1646,7 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
         <div id="variantsWrap"></div>
       </div>
     <div class="card">
-        <h2>Mitarbeiter &amp; Entfernungen</h2>
+        <h2 id="tableCardTitle">Mitarbeiter &amp; Entfernungen</h2>
         <div id="tableWrap">
           <div class="result-empty">Noch keine Berechnung – wähle ein Ziel und Mitarbeiter und klicke auf „Route berechnen“.</div>
         </div>
@@ -1749,7 +1809,17 @@ const MERKMALE = ["Solvay", "Wiederholt", "Werkstatt"];
       <button class="cancel" id="helpClose" style="padding:6px 14px">Schließen</button>
     </div>
     <div id="helpBody" style="overflow:auto; max-height:72vh; margin-top:10px">
-      <h4>In 4 Schritten</h4>
+      <h4>🗂️ Zwei Bereiche: Baustellen &amp; Projekte</h4>
+      <ul class="help-ul">
+        <li>Oben wählst du zwischen <b>🏗️ Baustellen</b> (Fahrten zu einer Baustelle, Mitarbeiter-Entfernungen, Varianten, Km-Abrechnung) und <b>🧑‍💼 Projekte / Kundenbesuche</b>. Der zuletzt genutzte Bereich wird gemerkt.</li>
+        <li><b>Projekte / Kundenbesuche:</b> Die Kunden werden als <b>filterbare Liste</b> gezeigt (Inhaber „meine"/Kollege, Suche, nur aktive). Zwei Routen-Arten:
+          <br>• <b>Besuchstour</b> – mehrere Kunden anhaken → optimierte Reihenfolge ab Rieckstraße, optional mit Rückweg.
+          <br>• <b>Ein Ziel-Kunde</b> – einen Kunden wählen; weitere Kunden entlang der Strecke werden angezeigt.</li>
+        <li><b>Personalplanung:</b> Die Mitarbeiter-Spalte gilt in beiden Bereichen – markierte Mitarbeiter fahren mit (bei „Ein Ziel-Kunde" inkl. Entfernungen/Varianten).</li>
+        <li><b>Kundenpflege:</b> über „Kunden verwalten" (im Projekte-Bereich oder im Menü) anlegen/bearbeiten; geteilt über die Datei <code>kunden.js</code>.</li>
+      </ul>
+
+      <h4>In 4 Schritten (Baustellen)</h4>
       <ol class="help-ol">
         <li><b>Zieladresse</b> eingeben (ab 3 Zeichen kommen Vorschläge) und auswählen. Der Startpunkt (Rieckstraße) ist vorbelegt, kann aber überschrieben werden.</li>
         <li><b>Mitarbeiter markieren</b> – in der Liste ankreuzen oder direkt auf der Karte anklicken.</li>
@@ -2050,7 +2120,7 @@ function renderHistory(){
 const SETTINGS_KEY="wibbelt.einstellungen.v1";
 const SETTING_IDS=["profile","departTime","timeMode"];   // costKm/costH/seats kommen aus den Voreinstellungen (⚙️)
 /* Version / Hilfe / Start-Erklärung */
-const APP_VERSION="v68";
+const APP_VERSION="v69";
 const INTRO_KEY="wibbelt.intro.v1";
 function openHelp(){ document.getElementById("helpBg").classList.add("open"); }
 function closeHelp(){ document.getElementById("helpBg").classList.remove("open"); }
@@ -2479,7 +2549,7 @@ function renderKundenEntlang(){
   const info=document.getElementById("kundenAlongInfo");
   const cnt =document.getElementById("kundenAlongCount");
   if(!card) return;
-  if(!CONFIG.kundenOn || !lastRouteCoords || lastRouteCoords.length<2){ card.style.display="none"; return; }
+  if((!CONFIG.kundenOn && !projForceKunden()) || !lastRouteCoords || lastRouteCoords.length<2){ card.style.display="none"; return; }
   card.style.display="";
   const korr = (CONFIG.kundenKorridor||5);
   const selName = (function(){ const s=CONFIG.kundenInhaber||"alle";
@@ -2734,6 +2804,167 @@ function afterKundenChange(rerenderSelect=true){
   fillInhaberDatalists();
   renderKundenEntlang();
   renderPlKundenHint();
+  if(appMode==="proj"){ refreshProjInhaber(); renderProjKundenList(); }
+}
+
+/* ================================================================
+   Haupt-Modus: Baustellen  vs.  Projekte / Kundenbesuche
+   ================================================================ */
+let appMode = "bau";                 // "bau" = Baustellen-Routen, "proj" = Kundenbesuche
+let projSel = new Set();             // ausgewählte Kunden-IDs im Projekte-Bereich
+const APPMODE_KEY = "wibbelt.appmode.v1";
+
+function applyAppMode(mode){
+  appMode = (mode==="proj") ? "proj" : "bau";
+  document.querySelectorAll("#mainTabs .main-tab").forEach(b=>b.classList.toggle("active", b.dataset.app===appMode));
+  const isProj = appMode==="proj";
+  const cc=document.getElementById("colControls"); if(cc) cc.style.display = isProj?"none":"";
+  const cp=document.getElementById("colProj");     if(cp) cp.style.display = isProj?"":"none";
+  if(isProj){ refreshProjInhaber(); renderProjKundenList(); }
+  clearResults();                    // Ergebnis je Bereich frisch – keine Vermischung
+  if(map) setTimeout(()=>{ try{ map.invalidateSize(); }catch(e){} }, 60);
+  try{ localStorage.setItem(APPMODE_KEY, appMode); }catch(e){}
+}
+
+/* Projekte: Routen-Art, Filter, Kundenliste */
+function projRouteMode(){ return (document.querySelector('input[name="projMode"]:checked')||{}).value || "tour"; }
+function projForceKunden(){ return appMode==="proj" && projRouteMode()==="ziel"; }
+function refreshProjInhaber(){
+  const sel=document.getElementById("projInhaber"); if(!sel) return;
+  const prev=sel.value||"alle", me=ichName();
+  let html='<option value="alle">Alle Inhaber</option><option value="ich">Nur meine'+(me?' ('+escapeHtml(me)+')':'')+'</option>';
+  inhaberList().forEach(n=>{ html+='<option value="inh:'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>'; });
+  sel.innerHTML=html; sel.value=[...sel.options].some(o=>o.value===prev)?prev:"alle";
+}
+function projFilteredKunden(){
+  const selInh=(document.getElementById("projInhaber")||{}).value||"alle";
+  const onlyActive=(document.getElementById("projOnlyActive")||{}).checked;
+  const q=((document.getElementById("projSearch")||{}).value||"").trim().toLowerCase();
+  return kunden.filter(k=>{
+    if(onlyActive && !k.aktiv) return false;
+    if(selInh==="ich" && !kundeMine(k)) return false;
+    if(selInh.indexOf("inh:")===0 && (k.inhaber||"").trim().toLowerCase()!==selInh.slice(4).trim().toLowerCase()) return false;
+    if(q){ const hay=((k.name||"")+" "+(k.adresse||"")+" "+(k.inhaber||"")).toLowerCase(); if(hay.indexOf(q)<0) return false; }
+    return true;
+  }).sort((a,b)=>(a.name||"").localeCompare(b.name||"","de"));
+}
+function renderProjKundenList(){
+  const wrap=document.getElementById("projKundenList"); if(!wrap) return;
+  const mode=projRouteMode();
+  const rw=document.getElementById("projReturnWrap"); if(rw) rw.style.display = mode==="tour" ? "" : "none";
+  document.getElementById("projCalcBtn").textContent = mode==="tour" ? "Besuchsroute berechnen" : "Zum Kunden berechnen";
+  const list=projFilteredKunden();
+  const cnt=document.getElementById("projKCount"); if(cnt) cnt.textContent="("+list.length+")";
+  if(!list.length){ wrap.innerHTML='<div class="proj-empty">Keine Kunden gefunden. Über „Kunden verwalten" anlegen.</div>'; return; }
+  const type = mode==="tour" ? "checkbox" : "radio";
+  wrap.innerHTML=list.map(k=>{
+    const mine=kundeMine(k);
+    const badge='<span class="pk-badge '+(mine?'mine':'fremd')+'">'+(mine?'meiner':escapeHtml(k.inhaber||'Kollege'))+'</span>';
+    const sub=escapeHtml(k.adresse||'')+(k.telefon?' · ☎ '+escapeHtml(k.telefon):'');
+    const hasGeo = k.lat!=null && k.lon!=null;
+    return '<label class="proj-k'+(projSel.has(k.id)?' sel':'')+'" data-id="'+escapeHtml(k.id)+'">'+
+      '<input type="'+type+'" name="projPick" value="'+escapeHtml(k.id)+'"'+(projSel.has(k.id)?' checked':'')+(hasGeo?'':' disabled')+'>'+
+      '<div class="pk-main"><div class="pk-name">'+escapeHtml(k.name)+badge+'</div>'+
+      (sub?'<div class="pk-sub">'+sub+'</div>':'')+
+      (k.notiz?'<div class="pk-sub"><i>'+escapeHtml(k.notiz)+'</i></div>':'')+
+      (hasGeo?'':'<div class="pk-sub" style="color:#b91c1c">⚠ keine Koordinaten – in „Kunden verwalten" Adresse setzen</div>')+
+      '</div></label>';
+  }).join("");
+  wrap.querySelectorAll('input[name="projPick"]').forEach(inp=>inp.addEventListener("change",onProjPick));
+}
+function onProjPick(e){
+  const id=e.target.value;
+  if(projRouteMode()==="ziel"){ projSel = new Set(e.target.checked?[id]:[]); }
+  else { if(e.target.checked) projSel.add(id); else projSel.delete(id); }
+  document.querySelectorAll("#projKundenList .proj-k").forEach(el=>el.classList.toggle("sel", projSel.has(el.dataset.id)));
+}
+function projSelectedCustomers(){ return kunden.filter(k=>projSel.has(k.id) && k.lat!=null && k.lon!=null); }
+
+/* Nearest-Neighbor-Reihenfolge ab einem Startpunkt (Luftlinie) */
+function orderByNearest(from, arr){
+  const rest=arr.slice(), out=[]; let cur={lat:from.lat,lon:from.lon};
+  while(rest.length){ let bi=0,bd=Infinity;
+    rest.forEach((k,i)=>{ const d=haversine({lat:k.lat,lon:k.lon},cur); if(d<bd){bd=d;bi=i;} });
+    const k=rest.splice(bi,1)[0]; out.push(k); cur={lat:k.lat,lon:k.lon};
+  }
+  return out;
+}
+
+function calculateProj(){
+  if(projRouteMode()==="tour"){ calculateTour(); return; }
+  const sel=projSelectedCustomers();
+  if(!sel.length){ setStatus("Bitte einen Ziel-Kunden auswählen.","err"); return; }
+  // „Kunden am Weg" im Ziel-Modus nach dem Projekte-Filter zeigen
+  CONFIG.kundenInhaber = (document.getElementById("projInhaber")||{}).value || "alle";
+  setKundeAsZiel(sel[0].id);   // setzt ziel + ruft calculate()
+}
+
+async function calculateTour(){
+  const sel=projSelectedCustomers();
+  if(!sel.length){ setStatus("Bitte mindestens einen Kunden auswählen (mit Adresse/Koordinaten).","err"); return; }
+  const btn=document.getElementById("projCalcBtn"); btn.disabled=true; btn.textContent="Route wird berechnet …";
+  try{
+    const ordered=orderByNearest(start, sel);
+    const back=document.getElementById("projReturn").checked;
+    const wps=[{lat:start.lat,lon:start.lon}, ...ordered.map(k=>({lat:k.lat,lon:k.lon}))];
+    if(back) wps.push({lat:start.lat,lon:start.lon});
+    const route=await getRoute(wps);
+    drawTour(ordered, route, back);
+    setStatus("Besuchstour berechnet – "+ordered.length+" Kunde(n)"+(back?", inkl. Rückweg":"")+".","ok");
+  }catch(e){
+    console.error(e);
+    setStatus(errText(e instanceof TypeError?{type:"offline"}:e),"err");
+  }finally{ btn.disabled=false; btn.textContent="Besuchsroute berechnen"; }
+}
+
+function drawTour(ordered, route, back){
+  clearResults();
+  lastRouteCoords = route.coords || null;
+  if(map){
+    layerGroup.clearLayers();
+    L.polyline(route.coords,{ color:"#7c3aed", weight:5, opacity:.85 }).addTo(layerGroup);
+    L.marker([start.lat,start.lon],{icon:markerIcon("start","S")}).bindPopup("<b>Start</b><br>"+escapeHtml(start.label)).addTo(layerGroup);
+    ordered.forEach((k,i)=>{
+      L.marker([k.lat,k.lon],{icon:markerIcon("wp",String(i+1))})
+        .bindPopup("<b>"+(i+1)+". "+escapeHtml(k.name)+"</b><br>"+escapeHtml(k.adresse||"")+(k.telefon?"<br>☎ "+escapeHtml(k.telefon):""))
+        .bindTooltip(escapeHtml(k.name),{direction:"top",offset:[0,-24]}).addTo(layerGroup);
+    });
+    const pts=[[start.lat,start.lon],...ordered.map(k=>[k.lat,k.lon])];
+    map.fitBounds(L.latLngBounds(pts).pad(0.15));
+  }
+  const sum=document.getElementById("summary"); sum.style.display="flex";
+  const ti=timeInfo(route.duration), profLabel=profile()==="truck"?"Transporter/LKW":"PKW";
+  let html='<div class="box"><div class="k">Besuchstour · '+profLabel+'</div><div class="v">'+nfKm(route.distance)+'</div></div>'+
+    '<div class="box"><div class="k">Fahrzeit'+(ti?' · '+ti.k+' '+ti.v:'')+'</div><div class="v">'+fmtDauer(route.duration)+'</div></div>';
+  if(costEnabled()) html+='<div class="box cst"><div class="k">Fahrtkosten</div><div class="v">'+fmtEuro(calcCost(route.distance,route.duration))+'</div></div>';
+  html+='<div class="box dest"><div class="k">Kunden</div><div class="v">'+ordered.length+'</div></div>';
+  sum.innerHTML=html;
+
+  const emps=selectedEmployees();
+  let t='<div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Kunde</th><th>Adresse</th><th>Telefon</th></tr></thead><tbody>';
+  t+='<tr><td>S</td><td><b>Rieckstraße</b></td><td>'+escapeHtml(start.label)+'</td><td>–</td></tr>';
+  ordered.forEach((k,i)=>{
+    t+='<tr><td class="num">'+(i+1)+'</td><td>'+escapeHtml(k.name)+(kundeMine(k)?' <span class="pk-badge mine">meiner</span>':'')+'</td>'+
+       '<td>'+escapeHtml(k.adresse||'')+'</td><td>'+(k.telefon?'<a href="'+telHref(k.telefon)+'">'+escapeHtml(k.telefon)+'</a>':'–')+'</td></tr>';
+  });
+  if(back) t+='<tr><td>Z</td><td><b>Rieckstraße</b></td><td>'+escapeHtml(start.label)+'</td><td>–</td></tr>';
+  t+='</tbody></table></div>';
+  if(emps.length) t+='<div class="hint" style="margin-top:10px">Mit dabei (Personalplanung): <b>'+emps.map(m=>escapeHtml(formatName(m.name))).join(", ")+'</b></div>';
+  const tct=document.getElementById("tableCardTitle"); if(tct) tct.textContent="Besuchsreihenfolge";
+  document.getElementById("tableWrap").innerHTML=t;
+
+  const lines=["BESUCHSTOUR","Start: "+start.label];
+  ordered.forEach((k,i)=>lines.push("  "+(i+1)+". "+k.name+(k.adresse?" – "+k.adresse:"")+(k.telefon?"  ☎ "+k.telefon:"")));
+  if(back) lines.push("  → zurück zur Rieckstraße");
+  lines.push("Gesamt: "+nfKm(route.distance)+", Fahrzeit "+fmtDauer(route.duration));
+  if(emps.length) lines.push("Mit dabei: "+emps.map(m=>formatName(m.name)).join(", "));
+  const ta=document.getElementById("summaryText");
+  if(ta){ ta.value=lines.join("\n"); document.getElementById("summaryCard").style.display="block"; }
+
+  document.getElementById("pdfBtn").disabled=false;
+  document.getElementById("csvBtn").disabled=true;
+  lastRoute={distance:route.distance, duration:route.duration};
+  lastRouteMeta={label:"Besuchstour", ti, profLabel};
 }
 
 /* ================================================================
@@ -3550,6 +3781,7 @@ function clearResults(){
   treffRunId++; setMapBusy(false);
   document.getElementById("summary").style.display="none";
   document.getElementById("mapLegend").style.display="none";
+  { const tct=document.getElementById("tableCardTitle"); if(tct) tct.textContent="Mitarbeiter & Entfernungen"; }
   document.getElementById("tableWrap").innerHTML='<div class="result-empty">Für diese Reise noch keine Berechnung – Ziel &amp; Mitarbeiter wählen und „'+(activeTrip==="rueck"?"Rückfahrt berechnen":"Route berechnen")+'" klicken.</div>';
   document.getElementById("variantsCard").style.display="none";
   document.getElementById("carpoolCard").style.display="none";
@@ -3738,6 +3970,7 @@ function sortedRows(){
   });
 }
 function renderTable(){
+  const tct=document.getElementById("tableCardTitle"); if(tct) tct.textContent="Mitarbeiter & Entfernungen";
   const wrap=document.getElementById("tableWrap");
   if(lastRows.length===0){ wrap.innerHTML='<div class="result-empty">Keine Mitarbeiter ausgewählt.</div>'; return; }
   const minZiel=Math.min(...lastRows.map(r=>r.distZiel??Infinity));
@@ -4621,6 +4854,18 @@ window.addEventListener("DOMContentLoaded",()=>{
   if(ichI) ichI.addEventListener("input",()=>{ saveKundenPrefs(); refreshKundenInhaberSelect(); renderKundenEntlang(); });
   document.getElementById("kundenBtn").addEventListener("click",openKunden);
   const mk2=document.getElementById("menuKunden"); if(mk2) mk2.addEventListener("click",()=>{ openMenu(false); openKunden(); });
+
+  // Haupt-Tabs: Baustellen / Projekte
+  document.querySelectorAll("#mainTabs .main-tab").forEach(b=>b.addEventListener("click",()=>applyAppMode(b.dataset.app)));
+  // Projekte-Bereich
+  document.querySelectorAll('input[name="projMode"]').forEach(r=>r.addEventListener("change",()=>{
+    if(projRouteMode()==="ziel" && projSel.size>1){ projSel=new Set([[...projSel][0]]); }
+    renderProjKundenList();
+  }));
+  ["projInhaber","projOnlyActive","projSearch"].forEach(id=>{ const el=document.getElementById(id); if(el){ el.addEventListener("input",renderProjKundenList); el.addEventListener("change",renderProjKundenList); } });
+  const pSelNone=document.getElementById("projSelNone"); if(pSelNone) pSelNone.addEventListener("click",()=>{ projSel.clear(); renderProjKundenList(); });
+  const pManage=document.getElementById("projManage"); if(pManage) pManage.addEventListener("click",openKunden);
+  const pCalc=document.getElementById("projCalcBtn"); if(pCalc) pCalc.addEventListener("click",calculateProj);
   // Km-Abrechnung (Fahrtenbuch)
   const mAbr=document.getElementById("menuAbrechnung"); if(mAbr) mAbr.addEventListener("click",()=>{ openMenu(false); openAbrechnung(); });
   const bBtn=document.getElementById("buchenBtn"); if(bBtn) bBtn.addEventListener("click",openBuchen);
@@ -4727,6 +4972,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   // Offline
   window.addEventListener("offline",()=>setStatus(errText({type:"offline"}),"err"));
   window.addEventListener("online",clearStatus);
+
+  // Startmodus (Baustellen / Projekte) wiederherstellen
+  try{ applyAppMode(localStorage.getItem(APPMODE_KEY)||"bau"); }catch(e){ applyAppMode("bau"); }
 });
 </script>
 </body>

@@ -216,6 +216,29 @@ WAS IST DAS?
 
 
 -------------------------------------------------------
+8) ZWEI BEREICHE: BAUSTELLEN & PROJEKTE (NEU)
+-------------------------------------------------------
+  Oben gibt es zwei Haupt-Reiter (der zuletzt genutzte wird gemerkt):
+
+  BAUSTELLEN
+  - Die bisherige Planung: Fahrt zu einer Baustelle, Mitarbeiter-Entfernungen,
+    Varianten, Km-Abrechnung usw.
+
+  PROJEKTE / KUNDENBESUCHE
+  - Die Kunden erscheinen als filterbare Liste (Inhaber "meine"/Kollege,
+    Suche, nur aktive). Zwei Routen-Arten:
+      * BESUCHSTOUR: mehrere Kunden anhaken -> optimierte Reihenfolge ab
+        Rieckstrasse, optional mit Rueckweg. Ergebnis: Karte mit nummerierten
+        Stopps, Gesamtstrecke/-zeit und Besuchsreihenfolge.
+      * EIN ZIEL-KUNDE: einen Kunden waehlen; weitere Kunden entlang der
+        Strecke werden angezeigt (Kunden am Weg).
+  - PERSONALPLANUNG: Die Mitarbeiter-Spalte gilt in beiden Bereichen -
+    markierte Mitarbeiter fahren mit (bei "Ein Ziel-Kunde" inkl.
+    Entfernungen/Varianten).
+  - Kunden anlegen/pflegen ueber "Kunden verwalten"; geteilt ueber kunden.js.
+
+
+-------------------------------------------------------
 FEHLERMELDUNGEN
 -------------------------------------------------------
   "Geoapify-Key fehlt/ungültig" -> Schritt 1 prüfen.
